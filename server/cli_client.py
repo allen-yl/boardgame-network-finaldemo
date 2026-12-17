@@ -68,11 +68,17 @@ class TcpClient:
 
     def _on_message(self, msg):
         if msg.get("type") == "event":
-            if msg["event"] == "state":
-                self.state = msg["data"]
+            ev, d = msg["event"], msg.get("data") or {}
+            if ev == "state":
+                self.state = d
                 print(f"\n[{ts()}] << 推播：桌況/揪團已更新 (其他 Client 有操作)")
-            elif msg["event"] == "welcome":
-                print(f"[{ts()}] << {msg['data']['message']} (Server 看到你是 {msg['data']['yourAddress']})")
+            elif ev == "welcome":
+                print(f"[{ts()}] << {d['message']} (Server 看到你是 {d['yourAddress']})")
+            elif ev == "notify":
+                print(f"\n[{ts()}] << 通知：{d['text']}")
+            elif ev == "chat":
+                who = "系統" if d.get("system") else d.get("name")
+                print(f"\n[{ts()}] << [揪團聊天室] {who}：{d['text']}")
         else:
             self.responses.put(msg)
 

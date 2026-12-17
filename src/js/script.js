@@ -17,12 +17,7 @@ const defaultGames = [
 
 // 會員帳密已移到 Server (server/server.py)，前端不再存放任何密碼
 
-const defaultInventory = [
-    { id: 'INV-001', gameName: "卡坦島 (Catan)", boxNo: "01", health: 100, status: "良好", missingParts: "無" },
-    { id: 'INV-002', gameName: "卡坦島 (Catan)", boxNo: "02", health: 65, status: "缺件警告", missingParts: "少一個紅色木頭村莊" },
-    { id: 'INV-003', gameName: "阿瓦隆 (Avalon)", boxNo: "01", health: 85, status: "輕微磨損", missingParts: "無" },
-    { id: 'INV-004', gameName: "璀璨寶石 (Splendor)", boxNo: "01", health: 30, status: "嚴重損耗", missingParts: "少一枚綠寶石盲籌，牌面模糊" },
-];
+// 每一盒桌遊的庫存 (健康值、缺件、借給誰) 改由 Server 管理，見 borrow.js
 
 // 揪團資料改由 Server 管理 (連線後由 state 推播填入)
 let lfgPosts = [];
@@ -49,7 +44,6 @@ const i18n = {
 let games = [];
 let users = [];
 let reservations = [];
-let inventory = [];
 
 let activeTab = 'tables'; 
 let currentUser = null; 
@@ -60,29 +54,18 @@ let searchQuery = '';
 let currentLang = 'zh'; 
 
 function loadAllData() {
-    const storedGames = localStorage.getItem('games');
-    if (storedGames) {
-        let parsedGames = JSON.parse(storedGames);
-        games = parsedGames.map(game => {
-            const defaultGame = defaultGames.find(d => d.id === game.id);
-            if (defaultGame && !game.description) { return { ...game, description: defaultGame.description }; }
-            return game;
-        });
-        saveGames();
-    } else { games = [...defaultGames]; saveGames(); }
+    // 桌遊清單與每一盒的庫存改由 Server 管理 (state.games / state.boxes)；
+    // 連上 Server 之前先用內建清單顯示首頁輪播
+    games = [...defaultGames];
 
     // 會員、預約、揪團改由 Server 統一管理 (見 server/server.py)，這裡不再讀 localStorage
 
-    const storedInv = localStorage.getItem('inventory');
-    inventory = storedInv ? JSON.parse(storedInv) : [...defaultInventory];
     
     // 先用快取顯示登入者，連上 Server 後會用 token 向 Server 驗證 (resume)
     const storedCurr = localStorage.getItem('currentUser');
     currentUser = (storedCurr && authToken) ? JSON.parse(storedCurr) : null;
 }
 
-function saveGames() { localStorage.setItem('games', JSON.stringify(games)); }
-function saveInventory() { localStorage.setItem('inventory', JSON.stringify(inventory)); }
 function saveCurrentUser() { 
     if(currentUser) localStorage.setItem('currentUser', JSON.stringify(currentUser)); 
     else localStorage.removeItem('currentUser');
@@ -94,21 +77,18 @@ function saveCurrentUser() {
 
 function init() {
     // 🌟 加入「資料版本控制」：
-    // 只要這裡的版號跟隊友電腦裡的不一樣，系統就會強制洗掉他們舊的錯誤資料，載入正確的 defaultInventory！
-    const APP_VERSION = "2.0"; 
+    // 只要這裡的版號跟隊友電腦裡的不一樣，系統就會強制洗掉他們舊的錯誤資料，改用 Server 推播的資料！
+    const APP_VERSION = "4.0";
     if (localStorage.getItem('appVersion') !== APP_VERSION) {
-        localStorage.clear();
+        // 只清本網站自己的舊資料；不要 clear() 全部，否則會把監控台 (同網域) 的登入也清掉
+        ['games', 'inventory', 'users', 'reservations', 'lfgPosts', 'chatMessages', 'currentUser', 'authToken']
+            .forEach(k => localStorage.removeItem(k));
         localStorage.setItem('appVersion', APP_VERSION);
     }
 
     loadAllData(); // 讀取資料
-    try { localStorage.removeItem('chatMessages'); } catch(e) {}
-    chatMessages = [];
-    
-    // 初始化機器人訊息
-    addMessage('bot', currentLang === 'zh' ? '哈囉！我是小圈機器人，歡迎來到圈圈桌遊店。' : 'Hello! I am Circle Bot, welcome to Circle Board Games.');
-    addMessage('bot', currentLang === 'zh' ? '提示：你可以輸入「你好」、「營業時間」、「價格」、「預約」、「桌遊」得到快速回覆。' : 'Hint: Type "hello", "hours", "price", "booking", or "games" for quick replies.');
-    
+    resetBotChat(); // 聊天室 (live.js)：先放客服機器人的歡迎訊息
+
     renderNavbar();
     renderPage('home');
     lucide.createIcons();
@@ -118,24 +98,33 @@ function init() {
 
 // --- 網路連線：與 Server 同步 ---
 function setupNetwork() {
-    Net.on('open', async () => {
-        const st = await Net.request('get_state');
-        if (st.ok) applyServerState(st.data);
-        if (authToken) {
+    Net.on('open', async (info) => {
+        if (authToken) {   // 先恢復登入，再拿狀態，畫面才知道「我」是誰
             const r = await Net.request('resume', { token: authToken });
             if (r.ok) { currentUser = r.data.user; saveCurrentUser(); renderNavbar(); }
             else {
-                currentUser = null; authToken = null; saveCurrentUser(); renderNavbar();
+                currentUser = null; authToken = null; saveCurrentUser(); renderNavbar(); resetChatRooms();
                 if (['reservation', 'profile'].includes(currentPage) || currentPage.startsWith('admin')) {
                     alert(tr('登入已過期 (Server 可能重新啟動過)，請重新登入', 'Session expired, please login again'));
                     renderPage('login');
                 }
             }
         }
+        const st = await Net.request('get_state');
+        if (st.ok) applyServerState(st.data);
+        if (info && info.reconnected) {
+            toast(tr('🔌 已重新連上 Server，資料已同步', '🔌 Reconnected, data synced'), 'success');
+            reloadChatRooms();
+        }
         if (currentPage.startsWith('admin-')) renderPage(currentPage);
     });
     Net.on('state', data => applyServerState(data));   // 別的 Client 改了資料，Server 主動推播
-    Net.on('status', () => { if (currentPage === 'reservation') refreshReservationView(); });
+    let lastNetState = null;
+    Net.on('status', s => {                             // 連線狀態改變 (不是每次心跳) 才重畫桌況
+        if (s.state === lastNetState) return;
+        lastNetState = s.state;
+        if (currentPage === 'reservation') refreshReservationView();
+    });
     Net.connect();
 }
 
@@ -144,6 +133,15 @@ function applyServerState(data) {
     lfgPosts = data.lfg || [];
     if (currentPage === 'reservation') refreshReservationView();
     if (currentPage === 'admin-reservations') fetchAdminData('admin-reservations');
+    syncChatRooms();
+    if (data.games) {                 // 桌遊清單與借用狀態 (borrow.js)
+        const changed = data.games.map(g => g.id).join() !== games.map(g => g.id).join();
+        games = data.games;
+        boxes = data.boxes || [];
+        queues = data.queues || {};
+        if (changed && currentPage === 'home') initCarousel();
+        refreshGamesView();
+    }
 }
 
 function tr(zh, en) { return currentLang === 'zh' ? zh : en; }
@@ -153,10 +151,25 @@ const errEn = {
     SLOT_TAKEN: 'This table is already booked at that time', DUPLICATE: 'You already have a booking at this time',
     OVER_CAPACITY: 'Party size exceeds table capacity', INVALID_INPUT: 'Invalid input', LFG_FULL: 'This group is full',
     LFG_JOINED: 'You already joined this group', FORBIDDEN: 'Permission denied', NOT_FOUND: 'Not found',
-    DISCONNECTED: 'Cannot reach the server', TIMEOUT: 'Server did not respond (timeout)'
+    DISCONNECTED: 'Cannot reach the server', TIMEOUT: 'Server did not respond (timeout)',
+    NOT_MEMBER: 'You are not a member of this group', TOO_FAST: 'You are sending too fast',
+    GAME_IN_USE: 'All boxes are on loan, you can join the queue', GAME_UNAVAILABLE: 'Under repair (missing parts or damaged)',
+    ALREADY_BORROWED: 'You already borrowed this game', ALREADY_QUEUED: 'You are already in the queue', LOAN_LIMIT: 'You can borrow at most 2 boxes'
 };
+// 錯誤改用 toast 顯示 (不會像 alert 一樣卡住畫面)，並附上 Server 回的錯誤代碼
 function showError(r) {
-    alert((currentLang === 'zh' ? '❌ ' + r.error : '❌ ' + (errEn[r.code] || r.error)) + `\n(code: ${r.code})`);
+    toast((currentLang === 'zh' ? '❌ ' + r.error : '❌ ' + (errEn[r.code] || r.error)) + `  (${r.code})`, 'error', 5000);
+}
+
+// 被管理員踢除，或 token 失效：清掉本機的登入狀態
+function forceLocalLogout() {
+    currentUser = null; authToken = null; saveCurrentUser(); resetChatRooms(); renderNavbar(); renderPage('home');
+}
+
+function afterLogin(msg) {
+    saveCurrentUser();
+    toast(msg, 'success');
+    renderNavbar(); renderPage('home'); syncChatRooms();
 }
 
 async function login(event) {
@@ -164,10 +177,9 @@ async function login(event) {
     const form = event.target;
     const r = await Net.request('login', { username: form.username.value.trim(), password: form.password.value });
     if (!r.ok) { showError(r); return; }
-    currentUser = r.data.user; authToken = r.data.token; saveCurrentUser();
+    currentUser = r.data.user; authToken = r.data.token;
     const roleName = currentUser.role === 'admin' ? tr('管理員', 'Admin') : tr('會員', 'Member');
-    alert(tr(`歡迎回來，${currentUser.name}！身分：${roleName}`, `Welcome back, ${currentUser.name}! Role: ${roleName}`));
-    renderNavbar(); renderPage('home');
+    afterLogin(tr(`歡迎回來，${currentUser.name}！身分：${roleName}`, `Welcome back, ${currentUser.name}! Role: ${roleName}`));
 }
 
 async function register(event) {
@@ -183,9 +195,8 @@ async function register(event) {
     // 帳號是否重複改由 Server 判斷 (所有 Client 共用同一份會員資料)
     const r = await Net.request('register', { username: form.username.value.trim(), name: form.name.value.trim(), password: form.password.value });
     if (!r.ok) { showError(r); return; }
-    currentUser = r.data.user; authToken = r.data.token; saveCurrentUser();
-    alert(tr(`註冊成功！歡迎 ${currentUser.name}！`, `Registration successful! Welcome ${currentUser.name}!`));
-    renderNavbar(); renderPage('home');
+    currentUser = r.data.user; authToken = r.data.token;
+    afterLogin(tr(`註冊成功！歡迎 ${currentUser.name}！`, `Registration successful! Welcome ${currentUser.name}!`));
 }
 
 function refreshCaptcha() {
@@ -196,7 +207,7 @@ function refreshCaptcha() {
 
 function logout() {
     if (authToken) Net.request('logout', { token: authToken });
-    currentUser = null; authToken = null; saveCurrentUser(); renderNavbar(); renderPage('home');
+    forceLocalLogout();
 }
 
 function navigateTo(page) {
@@ -227,6 +238,9 @@ function renderNavbar() {
             <button onclick="navigateTo('admin-inventory')" class="px-3 py-2 rounded-md text-sm font-medium text-yellow-300 hover:bg-indigo-100 hover:text-indigo-700 transition">
                 <i data-lucide="scan-line" class="w-4 h-4 inline mr-1"></i>${currentLang === 'zh' ? '庫存與維護' : 'Inventory'}
             </button>
+            <a href="monitor.html" target="_blank" class="px-3 py-2 rounded-md text-sm font-medium text-cyan-300 hover:bg-indigo-100 hover:text-indigo-700 transition">
+                📡 ${tr('監控台', 'Monitor')}
+            </a>
         `;
     } else {
         menuItems += `
@@ -245,7 +259,7 @@ function renderNavbar() {
         rightSide = `
             <div class="border-l pl-4 ml-4 flex items-center space-x-3">
                 <div class="flex flex-col items-end cursor-pointer hover:opacity-80 transition" onclick="navigateTo('profile')" title="進入會員中心">
-                    <span class="text-sm font-bold text-yellow-300 border-b border-transparent hover:border-yellow-300">${currentUser.name}</span>
+                    <span class="text-sm font-bold text-yellow-300 border-b border-transparent hover:border-yellow-300">${esc(currentUser.name)}</span>
                     <span class="text-xs text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">${roleLabel}</span>
                 </div>
                 <button onclick="logout()" class="text-gray-300 hover:text-red-400 p-2" title="登出">
@@ -269,7 +283,7 @@ function renderNavbar() {
         mobileMenu.innerHTML = menuItems + (currentUser ? 
             `<div class="border-t pt-2 mt-2">
                 <button onclick="navigateTo('profile')" class="w-full text-left px-3 py-2 text-yellow-500 font-bold">${currentLang === 'zh' ? '會員中心' : 'Profile'}</button>
-                <button onclick="logout()" class="w-full text-left px-3 py-2 text-red-600">${currentLang === 'zh' ? '登出' : 'Logout'} (${currentUser.name})</button>
+                <button onclick="logout()" class="w-full text-left px-3 py-2 text-red-600">${currentLang === 'zh' ? '登出' : 'Logout'} (${esc(currentUser.name)})</button>
             </div>` : 
             `<div class="border-t pt-2 mt-2">
                 <button onclick="navigateTo('login')" class="w-full text-left px-3 py-2 text-indigo-600">${currentLang === 'zh' ? '登入' : 'Login'}</button>
@@ -362,34 +376,6 @@ function renderPage(page, fromServer = false) {
                 </div>
             `;
             
-            const filteredGames = games.filter(g => {
-                const matchCat = categoryFilter === '全部' || g.category === categoryFilter;
-                const matchSearch = g.name.toLowerCase().includes(searchQuery.toLowerCase());
-                return matchCat && matchSearch;
-            });
-            
-            const gamesList = filteredGames.map(game => {
-                // 🌟 這裡會自動翻譯每一張卡片右上角的分類、跟左下角的「人」
-                const displayCat = currentLang === 'zh' ? game.category : (i18n[game.category] || game.category);
-                const displayPlayers = currentLang === 'zh' ? game.players : game.players.replace('人', ' Players');
-                return `
-                    <div onclick="openGameModal(${game.id})" class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition flex flex-col cursor-pointer transform hover:-translate-y-1">
-                        <div class="h-48 bg-gray-200 relative">
-                            <img src="${game.image}" alt="${game.name}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/400x300?text=Game'">
-                            <span class="absolute top-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">${displayCat}</span>
-                        </div>
-                        <div class="p-4 flex-1 flex flex-col justify-between">
-                            <div>
-                                <h3 class="font-bold text-lg mb-1">${game.name}</h3>
-                                <p class="text-gray-500 text-sm mb-2 flex items-center"><i data-lucide="users" class="w-3 h-3 mr-1"></i> ${displayPlayers}</p>
-                            </div>
-                            <div class="flex justify-end items-center mt-4 pt-4 border-t">
-                                <span class="text-xs text-gray-400">${currentLang === 'zh' ? '點擊查看詳情' : 'Click for details'}</span>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
             
             root.innerHTML = `
                 <div class="max-w-7xl mx-auto px-4 py-8">
@@ -416,13 +402,8 @@ function renderPage(page, fromServer = false) {
                         <div>${catNav}</div>
                     </div>
 
-                    ${filteredGames.length
-                        ? `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 animate-fade-in">${gamesList}</div>`
-                        : `<div class="text-center text-gray-500 py-20 bg-white rounded-xl shadow-inner">
-                                <i data-lucide="ghost" class="w-12 h-12 mx-auto mb-2 opacity-50"></i>
-                                <p>${currentLang === 'zh' ? '找不到符合條件的桌遊' : 'No matching games found'}</p>
-                           </div>`
-                    }
+                    <div id="myLoans" class="bg-white/95 px-5 py-3 rounded-xl shadow mb-6">${myLoansHtml()}</div>
+                    <div id="gamesGrid" class="animate-fade-in">${gamesCardsHtml()}</div>
                 </div>
             `;
             break;
@@ -498,56 +479,65 @@ function renderPage(page, fromServer = false) {
                 `;
                 setTimeout(refreshReservationView, 0);
             } else {
-                const lfgCards = lfgPosts.map(post => {
+                // 自己開的團、自己加入的團排前面
+                const mineFirst = p => (p.memberIds || []).includes(currentUser.id) ? 0 : 1;
+                const lfgCards = lfgPosts.slice().sort((a, b) => mineFirst(a) - mineFirst(b) || (a.date + a.time).localeCompare(b.date + b.time)).map(post => {
                     const isFull = post.currentPlayers.length >= post.maxPlayers;
-                    const isJoined = post.currentPlayers.includes(currentUser.name);
-                    
+                    const isHost = post.hostId === currentUser.id;
+                    const isJoined = (post.memberIds || []).includes(currentUser.id) || post.currentPlayers.includes(currentUser.name);
+                    const chatBtn = (post.memberIds || []).includes(currentUser.id)
+                        ? `<button onclick="openChatRoom(${post.id})" class="w-full bg-indigo-600 text-white py-2 rounded-lg font-bold hover:bg-indigo-700 mb-2">💬 ${tr('揪團聊天室', 'Group chat')}</button>` : '';
+
                     let btnHTML = '';
-                    if (isJoined) {
+                    if (isHost) {
+                        btnHTML = `<button onclick="disbandLFG(${post.id})" class="w-full bg-gray-200 text-gray-700 py-2 rounded-lg font-bold hover:bg-red-100 hover:text-red-700">${tr('我是主揪 (解散)', 'Host (disband)')}</button>`;
+                    } else if (isJoined) {
                         btnHTML = `<button onclick="leaveLFG(${post.id})" class="w-full bg-gray-300 text-gray-700 py-2 rounded-lg font-bold hover:bg-gray-400">${tr('已加入 (點此退出)', 'Joined (click to leave)')}</button>`;
                     } else if (isFull) {
                         btnHTML = `<button disabled class="w-full bg-red-100 text-red-600 py-2 rounded-lg font-bold cursor-not-allowed">${currentLang === 'zh' ? '已滿團' : 'Full'}</button>`;
                     } else {
                         btnHTML = `<button onclick="joinLFG(${post.id})" class="w-full bg-green-500 text-white py-2 rounded-lg font-bold hover:bg-green-600 shadow transition transform hover:-translate-y-1">${currentLang === 'zh' ? '立即加入 (+1)' : 'Join (+1)'}</button>`;
                     }
+                    const need = post.maxPlayers - post.currentPlayers.length;
 
                     return `
-                        <div class="bg-white rounded-xl shadow-md border border-gray-100 p-5 flex flex-col justify-between hover:shadow-lg transition">
+                        <div class="bg-white rounded-xl shadow-md border ${isJoined ? 'border-indigo-400 ring-2 ring-indigo-200' : 'border-gray-100'} p-5 flex flex-col justify-between hover:shadow-lg transition">
                             <div>
                                 <div class="flex justify-between items-start mb-3">
-                                    <span class="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded-full border border-green-200">${currentLang === 'zh' ? '缺' : 'Need'} ${post.maxPlayers - post.currentPlayers.length} ${currentLang === 'zh' ? '人' : ''}</span>
-                                    <span class="text-sm text-gray-500 font-mono bg-gray-100 px-2 rounded">${post.time} · ${post.table}${tr('桌', '')}</span>
+                                    <span class="${need > 0 ? 'bg-green-100 text-green-800 border-green-200' : 'bg-red-100 text-red-700 border-red-200'} text-xs font-bold px-2 py-1 rounded-full border">${need > 0 ? `${tr('缺', 'Need')} ${need} ${tr('人', '')}` : tr('滿團', 'Full')}</span>
+                                    <span class="text-sm text-gray-500 font-mono bg-gray-100 px-2 rounded">${post.date === todayStr() ? '' : post.date.slice(5) + ' '}${post.time} · ${post.table}${tr('桌', '')}</span>
                                 </div>
-                                <h3 class="font-bold text-xl text-gray-800 mb-1">${post.game}</h3>
-                                <p class="text-sm text-gray-600 mb-4 flex items-center"><i data-lucide="user" class="w-4 h-4 mr-1"></i> ${currentLang === 'zh' ? '主揪：' : 'Host: '}${post.host}</p>
-                                
+                                <h3 class="font-bold text-xl text-gray-800 mb-1">${esc(post.game)}</h3>
+                                <p class="text-sm text-gray-600 mb-1 flex items-center"><i data-lucide="user" class="w-4 h-4 mr-1"></i> ${currentLang === 'zh' ? '主揪：' : 'Host: '}${esc(post.host)}</p>
+                                ${post.note ? `<p class="text-xs text-gray-400 mb-3">${esc(post.note)}</p>` : '<div class="mb-3"></div>'}
+
                                 <div class="mb-4">
                                     <div class="flex justify-between text-xs text-gray-500 mb-1">
                                         <span>${currentLang === 'zh' ? '目前人數：' : 'Players: '}${post.currentPlayers.length} / ${post.maxPlayers}</span>
                                     </div>
                                     <div class="w-full bg-gray-200 rounded-full h-2">
-                                        <div class="bg-green-500 h-2 rounded-full transition-all duration-500" style="width: ${(post.currentPlayers.length / post.maxPlayers) * 100}%"></div>
+                                        <div class="${need > 0 ? 'bg-green-500' : 'bg-red-400'} h-2 rounded-full transition-all duration-500" style="width: ${(post.currentPlayers.length / post.maxPlayers) * 100}%"></div>
                                     </div>
                                 </div>
-                                
+
                                 <div class="flex flex-wrap gap-1 mb-6">
-                                    ${post.currentPlayers.map(p => `<span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded border">${p}</span>`).join('')}
+                                    ${post.currentPlayers.map(p => `<span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded border">${esc(p)}</span>`).join('')}
                                 </div>
                             </div>
-                            <div>${btnHTML}</div>
+                            <div>${chatBtn}${btnHTML}</div>
                         </div>
                     `;
                 }).join('');
 
                 root.innerHTML = `
                     <div class="max-w-6xl mx-auto px-4 py-8 animate-fade-in">
-                        <div class="flex justify-between items-center mb-2">
+                        <div class="flex justify-between items-center mb-2 gap-2">
                             <h2 class="text-3xl font-bold text-white"><i data-lucide="users-2" class="w-8 h-8 inline mr-2 text-green-400"></i>${currentLang === 'zh' ? '線上揪團大廳 (LFG)' : 'Online LFG Lobby'}</h2>
-                            <button onclick="alert('${currentLang === 'zh' ? '實作發起揪團彈出視窗...' : 'Implement Create LFG modal...'}')" class="bg-indigo-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-indigo-500 transition flex items-center">
+                            <button onclick="openCreateLFG()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-indigo-500 transition flex items-center shrink-0">
                                 <i data-lucide="plus" class="w-5 h-5 mr-1"></i> ${currentLang === 'zh' ? '發起揪團' : 'Start LFG'}
                             </button>
                         </div>
-                        <p class="text-gray-300 mb-6">${currentLang === 'zh' ? '找不到咖？馬上加入別人的局，系統會自動綁定桌位。' : 'Need players? Join a game and the system will auto-bind a table.'}</p>
+                        <p class="text-gray-300 mb-6">${tr('找不到咖？自己開團或加入別人的局；加入後就能在「揪團聊天室」跟同團成員即時對話，滿團時 Server 會通知所有成員。', 'Start or join a group; members get a private chat room and a notification when the group is full.')}</p>
                         ${tabUI}
                         
                         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -586,10 +576,10 @@ function renderPage(page, fromServer = false) {
                     <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
                         <div class="bg-gradient-to-r from-indigo-600 to-purple-600 p-8 text-white flex items-center gap-6">
                             <div class="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center text-4xl font-bold border-4 border-white shadow-lg backdrop-blur-sm">
-                                ${currentUser.name[0]}
+                                ${esc(currentUser.name[0])}
                             </div>
                             <div class="flex-1">
-                                <h2 class="text-3xl font-bold mb-1">${currentUser.name} <span class="text-lg font-normal text-indigo-200 bg-black/20 px-3 py-1 rounded-full ml-2">${displayTitle || (currentLang === 'zh' ? '會員' : 'Member')}</span></h2>
+                                <h2 class="text-3xl font-bold mb-1">${esc(currentUser.name)} <span class="text-lg font-normal text-indigo-200 bg-black/20 px-3 py-1 rounded-full ml-2">${displayTitle || (currentLang === 'zh' ? '會員' : 'Member')}</span></h2>
                                 <p class="text-indigo-100 mb-4">@${currentUser.username} • ${currentLang === 'zh' ? '擅長：' : 'Prefers: '}${translatedPrefs.join(', ') || (currentLang === 'zh' ? '無' : 'None')}</p>
                                 
                                 <div class="flex items-center gap-3">
@@ -635,39 +625,13 @@ function renderPage(page, fromServer = false) {
             break;
 
         case 'admin-inventory':
-            const invList = inventory.map(item => {
-                const healthColor = item.health > 80 ? 'bg-green-500' : (item.health > 50 ? 'bg-yellow-500' : 'bg-red-500');
-                const statusColor = item.health > 80 ? 'text-green-600 bg-green-50' : (item.health > 50 ? 'text-yellow-600 bg-yellow-50' : 'text-red-600 bg-red-50');
-                
-                // 🌟 這裡會自動從字典抓取狀態的英文翻譯
-                const displayStatus = currentLang === 'zh' ? item.status : (i18n[item.status] || item.status);
-                
-                return `
-                <tr class="hover:bg-gray-50 transition">
-                    <td class="px-6 py-4 font-mono text-sm text-gray-500">${item.id}</td>
-                    <td class="px-6 py-4 font-bold text-gray-800">${item.gameName} <span class="text-xs font-normal text-gray-400 ml-1">#${item.boxNo}</span></td>
-                    <td class="px-6 py-4">
-                        <div class="flex items-center gap-2">
-                            <div class="w-24 bg-gray-200 rounded-full h-2">
-                                <div class="${healthColor} h-2 rounded-full" style="width: ${item.health}%"></div>
-                            </div>
-                            <span class="text-xs text-gray-500 w-8">${item.health}%</span>
-                        </div>
-                    </td>
-                    <td class="px-6 py-4"><span class="px-2 py-1 rounded text-xs font-bold ${statusColor}">${displayStatus}</span></td>
-                    <td class="px-6 py-4 text-sm text-gray-500">${item.missingParts}</td>
-                    <td class="px-6 py-4 text-right">
-                        <button onclick="openEditInventory('${item.id}')" class="text-indigo-600 hover:text-indigo-900 text-sm font-bold bg-indigo-50 px-3 py-1 rounded">${currentLang === 'zh' ? '編輯狀態' : 'Edit'}</button>
-                    </td>
-                </tr>
-            `}).join('');
             
             root.innerHTML = `
                 <div class="max-w-6xl mx-auto px-4 py-8 animate-fade-in">
                     <div class="flex justify-between items-end mb-6">
                         <div>
                             <h2 class="text-2xl font-bold text-white flex items-center"><i data-lucide="package-search" class="w-6 h-6 mr-2"></i>${currentLang === 'zh' ? '後台：智慧庫存維護' : 'Admin: Inventory Maintenance'}</h2>
-                            <p class="text-gray-300 text-sm mt-1">${currentLang === 'zh' ? '追蹤桌遊損耗狀況，及時替換缺件。' : 'Track wear and tear, replace missing parts in time.'}</p>
+                            <p class="text-gray-300 text-sm mt-1">${currentLang === 'zh' ? '每一盒的狀態存在 Server：標成缺件或嚴重損耗就暫停借出，所有人立即看到。' : 'Stored on the server: boxes with missing parts or damage stop being lent, everyone sees it at once.'}</p>
                         </div>
                         <button onclick="simulateScanQR()" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-bold shadow-lg hover:bg-blue-700 transition flex items-center transform hover:scale-105">
                             <i data-lucide="qr-code" class="w-5 h-5 mr-2"></i> ${currentLang === 'zh' ? '模擬掃描 QR 歸還' : 'Simulate QR Scan Return'}
@@ -683,11 +647,12 @@ function renderPage(page, fromServer = false) {
                                     <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">${currentLang === 'zh' ? '健康值' : 'Health Status'}</th>
                                     <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">${currentLang === 'zh' ? '狀態' : 'Condition'}</th>
                                     <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">${currentLang === 'zh' ? '備註 / 缺件紀錄' : 'Notes / Missing Parts'}</th>
+                                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">${currentLang === 'zh' ? '借用' : 'Loan'}</th>
                                     <th class="px-6 py-3 text-right text-xs font-bold text-gray-600 uppercase tracking-wider">${currentLang === 'zh' ? '操作' : 'Action'}</th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                ${invList}
+                            <tbody id="invBody" class="bg-white divide-y divide-gray-200">
+                                ${inventoryRowsHtml()}
                             </tbody>
                         </table>
                     </div>
@@ -802,15 +767,6 @@ function renderPage(page, fromServer = false) {
             break;
 
         case 'admin-games':
-            const adminGamesList = games.map(game => `
-                <tr class="hover:bg-gray-50 transition">
-                    <td class="px-6 py-4 font-medium">${game.name}</td>
-                    <td class="px-6 py-4 text-gray-500">${currentLang === 'zh' ? game.category : (i18n[game.category] || game.category)}</td>
-                    <td class="px-6 py-4 text-right">
-                        <button onclick="deleteGame(${game.id})" class="text-red-600 hover:text-red-900 font-bold bg-red-50 px-3 py-1 rounded">${currentLang === 'zh' ? '刪除' : 'Delete'}</button>
-                    </td>
-                </tr>
-            `).join('');
             
             const allCategories = ['全部', ...new Set(games.map(g => g.category))];
             const categoryOptions = allCategories.filter(c => c !== '全部').map(cat => `<option value="${cat}">${currentLang === 'zh' ? cat : (i18n[cat] || cat)}</option>`).join('');
@@ -823,7 +779,9 @@ function renderPage(page, fromServer = false) {
                             <div><label class="text-xs text-gray-500">${currentLang === 'zh' ? '名稱' : 'Name'}</label><input id="newGameName" class="p-2 border rounded w-full focus:ring-2 focus:ring-indigo-500 outline-none"></div>
                             <div><label class="text-xs text-gray-500">${currentLang === 'zh' ? '類別' : 'Category'}</label><select id="newGameCat" class="p-2 border rounded w-full focus:ring-2 focus:ring-indigo-500 outline-none" required><option value="">${currentLang === 'zh' ? '請選擇' : 'Select'}</option>${categoryOptions}</select></div>
                             <div class="md:col-span-2"><label class="text-xs text-gray-500">${currentLang === 'zh' ? '遊戲介紹' : 'Description'}</label><textarea id="newGameDesc" class="p-2 border rounded w-full h-20 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="${currentLang === 'zh' ? '請輸入簡單的遊戲介紹...' : 'Enter game description...'}"></textarea></div>
-                            <div><label class="text-xs text-gray-500">${currentLang === 'zh' ? '遊戲圖片 *' : 'Game Image *'}</label><input id="newGameImage" type="file" accept="image/*" class="p-2 border rounded w-full" required></div>
+                            <div><label class="text-xs text-gray-500">${currentLang === 'zh' ? '建議人數' : 'Players'}</label><input id="newGamePlayers" class="p-2 border rounded w-full focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="2-4人"></div>
+                            <div><label class="text-xs text-gray-500">${currentLang === 'zh' ? '盒數' : 'Boxes'}</label><input id="newGameCopies" type="number" min="1" max="5" value="1" class="p-2 border rounded w-full focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+                            <div><label class="text-xs text-gray-500">${currentLang === 'zh' ? '遊戲圖片 * (600 KB 以內)' : 'Game Image * (max 600 KB)'}</label><input id="newGameImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="p-2 border rounded w-full" required></div>
                         </div>
                         <div id="imagePreview" class="w-32 h-40 bg-gray-200 rounded border-2 border-dashed flex items-center justify-center text-gray-400 text-sm">
                             ${currentLang === 'zh' ? '預覽區域' : 'Preview Area'}
@@ -836,11 +794,12 @@ function renderPage(page, fromServer = false) {
                                 <tr>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">${currentLang === 'zh' ? '名稱' : 'Name'}</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">${currentLang === 'zh' ? '類別' : 'Category'}</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">${currentLang === 'zh' ? '庫存' : 'Stock'}</th>
                                     <th class="px-6 py-3 text-right">${currentLang === 'zh' ? '操作' : 'Action'}</th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                ${adminGamesList}
+                            <tbody id="adminGamesBody" class="bg-white divide-y divide-gray-200">
+                                ${adminGamesRowsHtml()}
                             </tbody>
                         </table>
                     </div>
@@ -868,10 +827,10 @@ function renderPage(page, fromServer = false) {
             const userList = users.map(u => `
                 <div class="bg-white p-4 rounded-lg shadow mb-3 flex justify-between items-center hover:shadow-md transition">
                     <div class="flex items-center">
-                        <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 mr-4 font-bold">${u.name[0]}</div>
+                        <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 mr-4 font-bold">${esc(u.name[0])}</div>
                         <div>
-                            <div class="font-bold text-gray-800">${u.name}</div>
-                            <div class="text-sm text-gray-500">@${u.username}</div>
+                            <div class="font-bold text-gray-800">${esc(u.name)}</div>
+                            <div class="text-sm text-gray-500">@${esc(u.username)}</div>
                         </div>
                     </div>
                     <div class="flex items-center gap-3">
@@ -898,10 +857,10 @@ function renderPage(page, fromServer = false) {
         case 'admin-reservations':
             const resList = reservations.map(r => `
                 <tr class="hover:bg-gray-50 transition">
-                    <td class="px-6 py-4 whitespace-nowrap font-bold text-gray-800">${r.userName}</td>
+                    <td class="px-6 py-4 whitespace-nowrap font-bold text-gray-800">${esc(r.userName)}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-gray-600">${r.date} ${r.time} · <b>${r.table}</b>${tr('桌', '')}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-indigo-600 font-bold">${r.party_size} ${currentLang === 'zh' ? '人' : ''}</td>
-                    <td class="px-6 py-4 text-gray-500">${r.game || (currentLang === 'zh' ? '無備註' : 'No Note')}</td>
+                    <td class="px-6 py-4 text-gray-500">${esc(r.note) || (currentLang === 'zh' ? '無備註' : 'No Note')}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-right">
                         <button onclick="deleteReservation(${r.id})" class="text-red-600 hover:text-red-900 font-bold bg-red-50 px-3 py-1 rounded transition">${currentLang === 'zh' ? '取消預約' : 'Cancel'}</button>
                     </td>
@@ -964,8 +923,8 @@ async function submitReservation(e) {
     btn.disabled = false;
     if (!r.ok) { showError(r); return; }
     const x = r.data.reservation;
-    alert(tr(`✅ 預約成功！\n${x.date} ${x.time}  ${x.table} 桌  ${x.party_size} 人\n預約編號 #${x.id}`,
-             `✅ Booked!\n${x.date} ${x.time} Table ${x.table}, ${x.party_size} ppl\nID #${x.id}`));
+    toast(tr(`✅ 預約成功！${x.date} ${x.time} ${x.table} 桌 ${x.party_size} 人 (#${x.id})`,
+             `✅ Booked! ${x.date} ${x.time} Table ${x.table}, ${x.party_size} ppl (#${x.id})`), 'success');
 }
 
 function changeResDate(d) { resDate = d; const f = document.getElementById('resDateInput'); if (f) f.value = d; refreshReservationView(); }
@@ -989,11 +948,11 @@ function refreshReservationView() {
         const cells = st.slots.map(s => {
             const b = st.bookings.find(x => x.date === d && x.table === t.id && x.time === s);
             const l = st.lfg.find(x => x.date === d && x.table === t.id && x.time === s);
+            if (l) return `<td class="p-2 border bg-yellow-100 text-yellow-700 text-xs font-bold cursor-pointer" onclick="switchResTab('lfg')">${tr('揪團中', 'LFG')}</td>`;
             if (b) {
                 const me = currentUser && b.userId === currentUser.id;
                 return `<td class="p-2 border ${me ? 'bg-indigo-100 text-indigo-700' : 'bg-red-100 text-red-600'} text-xs font-bold">${me ? tr('我的預約', 'Mine') : tr('已預約', 'Booked')}</td>`;
             }
-            if (l) return `<td class="p-2 border bg-yellow-100 text-yellow-700 text-xs font-bold cursor-pointer" onclick="switchResTab('lfg')">${tr('揪團中', 'LFG')}</td>`;
             return `<td class="p-2 border bg-green-50 text-green-600 text-xs cursor-pointer hover:bg-green-100" onclick="autoFillRes('${t.id}', '${s}')">${tr('空桌', 'Empty')}</td>`;
         }).join('');
         return `<tr><td class="p-2 border font-bold bg-gray-50 text-sm whitespace-nowrap">${t.name}</td>${cells}</tr>`;
@@ -1004,9 +963,14 @@ function refreshReservationView() {
     if (mine && currentUser) {
         const list = st.bookings.filter(b => b.userId === currentUser.id).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
         mine.innerHTML = list.length ? list.map(b => `
-            <div class="flex justify-between items-center bg-gray-50 border rounded-lg px-4 py-2">
-                <div class="text-sm"><span class="font-mono text-gray-400">#${b.id}</span> <b>${b.date} ${b.time}</b> · ${b.table} ${tr('桌', '')} · ${b.party_size} ${tr('人', 'ppl')} <span class="text-gray-400">${b.note || ''}</span></div>
-                <button onclick="cancelMyReservation(${b.id})" class="text-red-600 hover:bg-red-50 text-sm font-bold px-3 py-1 rounded">${tr('取消', 'Cancel')}</button>
+            <div class="flex flex-wrap justify-between items-center gap-2 bg-gray-50 border rounded-lg px-4 py-2">
+                <div class="text-sm"><span class="font-mono text-gray-400">#${b.id}</span> <b>${b.date} ${b.time}</b> · ${b.table} ${tr('桌', '')} · ${b.party_size} ${tr('人', 'ppl')} <span class="text-gray-400">${esc(b.note)}</span></div>
+                <div class="flex gap-1">
+                    ${b.lfgId
+                        ? `<button onclick="switchResTab('lfg')" class="text-yellow-700 bg-yellow-50 hover:bg-yellow-100 text-sm font-bold px-3 py-1 rounded">${tr('揪團中', 'LFG')}</button>`
+                        : `<button onclick="openCreateLFG(${b.id})" class="text-green-700 hover:bg-green-50 text-sm font-bold px-3 py-1 rounded">👥 ${tr('開團', 'Start group')}</button>`}
+                    <button onclick="cancelMyReservation(${b.id})" class="text-red-600 hover:bg-red-50 text-sm font-bold px-3 py-1 rounded">${tr('取消', 'Cancel')}</button>
+                </div>
             </div>`).join('') : `<p class="text-sm text-gray-400">${tr('目前沒有預約', 'No reservations')}</p>`;
     }
 }
@@ -1017,48 +981,38 @@ async function cancelMyReservation(id) {
     if (!r.ok) showError(r);
 }
 
+// 店員新增桌遊：圖片轉成 base64 送給 Server，Server 存檔後推播給所有 Client
 function addGame() {
-    const name = document.getElementById('newGameName').value;
+    const name = document.getElementById('newGameName').value.trim();
     const category = document.getElementById('newGameCat').value;
-    const desc = document.getElementById('newGameDesc').value; 
+    const description = document.getElementById('newGameDesc').value.trim();
+    const players = document.getElementById('newGamePlayers').value.trim();
+    const copies = Number(document.getElementById('newGameCopies').value || 1);
     const imageInput = document.getElementById('newGameImage');
-    
-    if(!name) return alert(currentLang === 'zh' ? "請輸入名稱" : "Please enter a name");
-    if(!imageInput.files || !imageInput.files[0]) return alert(currentLang === 'zh' ? "請上傳遊戲圖片" : "Please upload a game image");
-    
+
+    if (!name) return alert(tr("請輸入名稱", "Please enter a name"));
+    if (!category) return alert(tr("請選擇類別", "Please choose a category"));
+    if (!imageInput.files || !imageInput.files[0]) return alert(tr("請上傳遊戲圖片", "Please upload a game image"));
     const file = imageInput.files[0];
+    if (file.size > 600 * 1024) return alert(tr("圖片請在 600 KB 以內", "Image must be under 600 KB"));
+
     const reader = new FileReader();
-    
-    reader.onload = function(e) {
-        const imageData = e.target.result;
-        games.push({
-            id: Date.now(),
-            name, 
-            category,
-            players: "2-4人",
-            description: desc || (currentLang === 'zh' ? "暫無介紹" : "No description"), 
-            image: imageData 
-        });
-        saveGames();
-        alert(currentLang === 'zh' ? "新增成功！" : "Successfully added!");
-        document.getElementById('newGameName').value = '';
-        document.getElementById('newGameCat').value = '';
-        document.getElementById('newGameDesc').value = '';
-        document.getElementById('newGameImage').value = '';
-        document.getElementById('imagePreview').innerHTML = currentLang === 'zh' ? '預覽區域' : 'Preview Area';
-        renderPage('admin-games');
+    reader.onload = async e => {
+        const r = await Net.request('admin_game_add', { name, category, description, players, copies, imageData: e.target.result });
+        if (!r.ok) return showError(r);
+        toast(tr(`✅ 已新增《${name}》，所有人的桌遊清單都更新了`, `✅ Added ${name}`), 'success');
+        ['newGameName', 'newGameCat', 'newGameDesc', 'newGamePlayers', 'newGameImage'].forEach(id => { document.getElementById(id).value = ''; });
+        document.getElementById('newGameCopies').value = 1;
+        document.getElementById('imagePreview').innerHTML = tr('預覽區域', 'Preview Area');
     };
-    
-    reader.onerror = function() { alert(currentLang === 'zh' ? "讀取圖片失敗，請重試" : "Failed to read image, please try again"); };
+    reader.onerror = () => alert(tr("讀取圖片失敗，請重試", "Failed to read image, please try again"));
     reader.readAsDataURL(file);
 }
 
-function deleteGame(id) {
-    if(confirm(currentLang === 'zh' ? "確定刪除？" : "Are you sure you want to delete?")) {
-        games = games.filter(g => g.id !== id);
-        saveGames(); 
-        renderPage('admin-games');
-    }
+async function deleteGame(id) {
+    if (!confirm(tr(`確定下架《${gameName(id)}》？`, "Remove this game?"))) return;
+    const r = await Net.request('admin_game_delete', { gameId: id });
+    if (!r.ok) showError(r);   // 成功後 Server 推播，清單自動更新
 }
 
 // 後台資料：只有管理員能向 Server 取得 (Server 會檢查身分)
@@ -1088,11 +1042,45 @@ async function kickMember(id) {
 }
 
 function getCategories() { return ['全部', ...new Set(games.map(g => g.category))]; }
+
+// 桌遊卡片：底部是借用狀態與按鈕 (borrow.js)，Server 推播時只重畫這一塊
+function gamesCardsHtml() {
+    const filteredGames = games.filter(g => {
+        const matchCat = categoryFilter === '全部' || g.category === categoryFilter;
+        const matchSearch = g.name.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchCat && matchSearch;
+    });
+    if (!filteredGames.length) {
+        return `<div class="text-center text-gray-500 py-20 bg-white rounded-xl shadow-inner">
+                    <i data-lucide="ghost" class="w-12 h-12 mx-auto mb-2 opacity-50"></i>
+                    <p>${currentLang === 'zh' ? '找不到符合條件的桌遊' : 'No matching games found'}</p>
+                </div>`;
+    }
+    const cards = filteredGames.map(game => {
+        const displayCat = currentLang === 'zh' ? game.category : (i18n[game.category] || game.category);
+        const displayPlayers = currentLang === 'zh' ? game.players : game.players.replace('人', ' Players');
+        return `
+            <div onclick="openGameModal(${game.id})" class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition flex flex-col cursor-pointer transform hover:-translate-y-1">
+                <div class="h-48 bg-gray-200 relative">
+                    <img src="${game.image}" alt="${esc(game.name)}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/400x300?text=Game'">
+                    <span class="absolute top-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">${esc(displayCat)}</span>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-lg mb-1">${esc(game.name)}</h3>
+                        <p class="text-gray-500 text-sm mb-2 flex items-center"><i data-lucide="users" class="w-3 h-3 mr-1"></i> ${esc(displayPlayers)}</p>
+                    </div>
+                    ${borrowWidget(game) || `<div class="flex justify-end items-center mt-4 pt-4 border-t"><span class="text-xs text-gray-400">${currentLang === 'zh' ? '點擊查看詳情' : 'Click for details'}</span></div>`}
+                </div>
+            </div>`;
+    }).join('');
+    return `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">${cards}</div>`;
+}
 function setCategoryFilter(cat) { categoryFilter = cat; renderPage('games'); }
 
 // 庫存編輯邏輯
 function openEditInventory(id) {
-    const item = inventory.find(i => i.id === id);
+    const item = boxes.find(i => i.id === id);
     if (!item) return;
     
     document.getElementById('editInvId').value = item.id;
@@ -1104,7 +1092,7 @@ function openEditInventory(id) {
     });
     
     document.getElementById('editInvMissing').value = item.missingParts === '無' ? '' : item.missingParts;
-    document.getElementById('invModalTitle').innerText = currentLang === 'zh' ? `更新 ${item.gameName} (#${item.boxNo})` : `Update ${item.gameName} (#${item.boxNo})`;
+    document.getElementById('invModalTitle').innerText = tr(`更新 ${gameName(item.gameId)} (#${item.boxNo})`, `Update ${gameName(item.gameId)} (#${item.boxNo})`);
     
     document.getElementById('invModalOverlay').classList.remove('hidden');
     lucide.createIcons();
@@ -1114,24 +1102,16 @@ function closeEditInventory() {
     document.getElementById('invModalOverlay').classList.add('hidden');
 }
 
-function saveInventoryEdit(e) {
+async function saveInventoryEdit(e) {
     e.preventDefault();
-    const id = document.getElementById('editInvId').value;
+    const boxId = document.getElementById('editInvId').value;
     const health = parseInt(document.getElementById('editInvHealth').value, 10);
     const status = document.getElementById('editInvStatus').value;
-    const missing = document.getElementById('editInvMissing').value.trim();
-    
-    const index = inventory.findIndex(i => i.id === id);
-    if (index !== -1) {
-        inventory[index].health = health;
-        inventory[index].status = status;
-        inventory[index].missingParts = missing || "無";
-        
-        saveInventory(); 
-        alert(currentLang === 'zh' ? '📦 庫存狀態已成功更新！' : '📦 Inventory status updated successfully!');
-        closeEditInventory();
-        renderPage('admin-inventory'); 
-    }
+    const missingParts = document.getElementById('editInvMissing').value.trim();
+    const r = await Net.request('admin_box_update', { boxId, health, status, missingParts });
+    if (!r.ok) return showError(r);
+    toast(tr('📦 已更新，所有人的借用狀態同步改變', '📦 Updated for everyone'), 'success');
+    closeEditInventory();
 }
 
 function switchResTab(tabName) {
@@ -1157,7 +1137,8 @@ async function joinLFG(postId) {
     // 名額由 Server 判斷：就算畫面上還有空位，別人可能剛搶走最後一個
     const r = await Net.request('lfg_join', { id: postId });
     if (!r.ok) { showError(r); return; }
-    alert(tr("加入成功！請準時抵達本店。", "Successfully joined! Please arrive on time."));
+    toast(tr("✅ 加入成功！已幫你打開揪團聊天室", "✅ Joined! Group chat opened"), 'success');
+    openChatRoom(postId);
 }
 
 async function leaveLFG(postId) {
@@ -1174,94 +1155,7 @@ function simulateScanQR() {
     }
 }
 
-// ------------------ 聊天機器人與 3D 輪播 ------------------
-let chatMessages = [];
-function loadChatMessages() {
-    try {
-        const raw = localStorage.getItem('chatMessages');
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) chatMessages = parsed;
-        }
-    } catch (e) { console.warn('載入聊天訊息失敗', e); }
-}
-
-function saveChatMessages() {
-    try { localStorage.setItem('chatMessages', JSON.stringify(chatMessages)); } catch (e) {}
-}
-
-function renderChatMessages() {
-    const body = document.getElementById('chatBody');
-    if (!body) return;
-    body.innerHTML = '';
-    chatMessages.forEach(m => {
-        const el = document.createElement('div');
-        el.className = 'chat-msg ' + (m.from === 'user' ? 'user' : 'bot');
-        el.textContent = m.text;
-        body.appendChild(el);
-    });
-    body.scrollTop = body.scrollHeight;
-}
-
-function addMessage(from, text) {
-    const msg = { id: Date.now() + Math.random(), from, text, time: new Date().toISOString() };
-    chatMessages.push(msg); saveChatMessages(); renderChatMessages();
-}
-
-function toggleChat() {
-    const panel = document.getElementById('chatbotPanel');
-    if (!panel) return;
-    panel.classList.toggle('open');
-    const opened = panel.classList.contains('open');
-    panel.setAttribute('aria-hidden', (!opened).toString());
-    if (opened) { const input = document.getElementById('chatInput'); if (input) input.focus(); }
-    setTimeout(() => { try { lucide.createIcons(); } catch(e) {} }, 0);
-}
-
-function sendChatFromInput() {
-    const input = document.getElementById('chatInput');
-    if (!input) return;
-    const text = input.value.trim();
-    if (!text) return;
-    input.value = '';
-    sendUserMessage(text);
-}
-
-function sendUserMessage(text) {
-    addMessage('user', text);
-    setTimeout(() => botRespond(text), 700);
-}
-
-function botRespond(userText) {
-    const t = String(userText).toLowerCase();
-    let reply = '';
-    if (currentLang === 'zh') {
-        if (/你好|hi|哈囉|嗨/.test(t)) reply = '哈囉！我是小圈機器人，有什麼我可以幫忙的嗎？';
-        else if (/營業|時間|營業時間/.test(t)) reply = '營業時間：12:00 - 22:00，歡迎來電或線上預約。';
-        else if (/價格|費用|多少/.test(t)) reply = '費用：每小時 $70。';
-        else if (/預約|預定/.test(t)) reply = '你可以點選「線上預約」頁面，選擇日期與人數完成預約。';
-        else if (/遊戲|桌遊/.test(t)) reply = '我們提供策略、派對、陣營等不同類型桌遊，可至「桌遊清單」查看。';
-        else reply = '抱歉，我還在學習中。若需要真人客服請使用聯絡方式。';
-    } else {
-        if (/hello|hi|hey/.test(t)) reply = 'Hello! I am Circle Bot, how can I help you?';
-        else if (/hours|time|open/.test(t)) reply = 'Opening hours: 12:00 - 22:00. Feel free to book online.';
-        else if (/price|cost|how much/.test(t)) reply = 'Price: $70 per hour.';
-        else if (/book|reservation|reserve/.test(t)) reply = 'You can click on the "Booking" page to reserve a table.';
-        else if (/game|board game/.test(t)) reply = 'We offer strategy, party, and social deduction games. Check the "Games" list!';
-        else reply = 'Sorry, I am still learning. Please use our contact form for human support.';
-    }
-    addMessage('bot', reply);
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    const input = document.getElementById('chatInput');
-    if (input) {
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') { e.preventDefault(); sendChatFromInput(); }
-        });
-    }
-});
-
+// ------------------ 3D 輪播 (聊天室已移到 live.js) ------------------
 let carouselIndex = 0;
 let carouselTimer = null;
 let carouselItemsData = []; 
@@ -1362,16 +1256,18 @@ function openGameModal(id) {
             </div>
             <div class="prose max-w-none text-gray-700 leading-relaxed">
                 <h4 class="font-bold text-lg mb-2 text-indigo-900">${currentLang === 'zh' ? '遊戲介紹' : 'Description'}</h4>
-                <p>${game.description || (currentLang === 'zh' ? "暫無詳細介紹。" : "No description available.")}</p>
+                <p>${esc(game.description || (currentLang === 'zh' ? "暫無詳細介紹。" : "No description available."))}</p>
             </div>
+            <div id="gameModalBorrow">${gameModalBorrowHtml(id)}</div>
         </div>
     `;
+    openGameId = id;
     modal.classList.add('open');
     lucide.createIcons();
 }
 
 function closeGameModal(e) {
-    if (!e || e.target.id === 'gameModalOverlay' || !e.target) { document.getElementById('gameModalOverlay').classList.remove('open'); }
+    if (!e || e.target.id === 'gameModalOverlay' || !e.target) { document.getElementById('gameModalOverlay').classList.remove('open'); openGameId = null; }
 }
 
 function toggleLang() {
@@ -1382,19 +1278,13 @@ function toggleLang() {
     document.getElementById('siteTitle').innerText = currentLang === 'zh' ? '圈圈桌遊店 - 官方網站' : 'Circle Board Games - Official Site';
     document.getElementById('navLogoText').innerText = currentLang === 'zh' ? '圈圈桌遊店' : 'Circle Board Games';
     
-    document.getElementById('botNameText').innerText = currentLang === 'zh' ? '小圈機器人' : 'Circle Bot';
-    document.getElementById('botDescText').innerText = currentLang === 'zh' ? '客服助理 • 可詢問營業時間與預約' : 'Assistant • Ask about hours & booking';
-    document.getElementById('chatInput').placeholder = currentLang === 'zh' ? '輸入訊息並按 Enter 或按送出' : 'Type a message and press Enter...';
-    document.getElementById('chatSendBtn').innerText = currentLang === 'zh' ? '送出' : 'Send';
-    
     document.getElementById('footerAbout').innerText = currentLang === 'zh' ? '關於我們' : 'About Us';
     document.getElementById('footerContact').innerText = currentLang === 'zh' ? '聯絡方式' : 'Contact';
     document.getElementById('footerPrivacy').innerText = currentLang === 'zh' ? '隱私權政策' : 'Privacy Policy';
 
-    // 🌟 修正：切換語言時，同步重置機器人的歡迎訊息
-    chatMessages = [];
-    addMessage('bot', currentLang === 'zh' ? '哈囉！我是小圈機器人，歡迎來到圈圈桌遊店。' : 'Hello! I am Circle Bot, welcome to Circle Board Games.');
-    addMessage('bot', currentLang === 'zh' ? '提示：你可以輸入「你好」、「營業時間」、「價格」、「預約」、「桌遊」得到快速回覆。' : 'Hint: Type "hello", "hours", "price", "booking", or "games" for quick replies.');
+    // 切換語言時，同步重置機器人的歡迎訊息與聊天室標題 (live.js)
+    resetBotChat();
+    renderChat();
 
     renderNavbar();
     renderPage(currentPage);

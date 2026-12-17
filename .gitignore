@@ -1,0 +1,23 @@
+# 執行時資料：Server 找不到 data.json 會用 default_data() 自動產生
+server/data.json
+server/data.json.tmp
+# 店員從後台上傳的桌遊圖片 (執行時產生)
+src/images/uploads/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 錄影、音檔等大型素材不進 git
+*.mp4
+*.mp3
+*.MP3
+*.aac
+*.mov
+
+# 系統雜檔
+Thumbs.db
+desktop.ini
+.DS_Store
+.backup/

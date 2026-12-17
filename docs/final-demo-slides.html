@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圈圈桌遊店 訂位與揪團系統 · 期末 Demo</title>
+
+<!-- 字型：Huninn（粉圓體，中英文都有）＋ DM Mono（Port 號碼、指令） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=DM+Mono:wght@400;500&display=swap">
+
+<style>
+/* ===========================================
+   THEME：桌遊攤在綠色桌布上
+   改這裡的變數就能換整份簡報的顏色
+   =========================================== */
+:root {
+    --stage-bg: #10281E;          /* 畫面外圍（螢幕比例不是 16:9 時的邊） */
+    --slide-bg: #1E4A37;
+    --felt: #1E4A37;              /* 桌布 */
+    --felt-dark: #163A2B;
+    --board: #F3E9D2;             /* 遊戲板 */
+    --board-edge: #D9C9A3;
+    --card: #FFFDF6;              /* 卡片 */
+    --card-edge: #E6DCC4;
+    --ink: #2B1D14;               /* 主要文字 */
+    --ink-soft: #6B5643;          /* 次要文字 */
+    --red: #D9452B;               /* 棋子四色 */
+    --yellow: #F2B33D;
+    --blue: #2F6FB0;
+    --green: #3C9A5F;
+    --yellow-text: #9A6A0E;       /* 黃色當文字時用深一點，白底才看得清楚 */
+
+    --font-main: 'Huninn', 'Segoe UI Emoji', sans-serif;
+    --font-mono: 'DM Mono', 'Huninn', monospace;
+
+    --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE（viewport-base.css 全文）
+   投影片固定 1920×1080，整張等比縮放到視窗大小
+   =========================================== */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* ===========================================
+   SLIDE SURFACE：桌布紋理＋換頁淡入
+   =========================================== */
+.slide {
+    font-family: var(--font-main);
+    color: var(--ink);
+    background:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, .018) 0 2px, transparent 2px 6px),
+        radial-gradient(ellipse at 40% 35%, var(--felt) 0%, var(--felt-dark) 75%);
+    transition: opacity .45s ease, visibility .45s;
+}
+
+/* ===========================================
+   GAME BOARD：米色遊戲板＋虛線內框
+   =========================================== */
+.board {
+    position: absolute;
+    top: 84px;
+    left: 96px;
+    height: 912px;
+    background: var(--board);
+    border-radius: 28px;
+    box-shadow: 0 18px 0 var(--board-edge), 0 30px 60px rgba(0, 0, 0, .35);
+}
+.board::before {
+    content: "";
+    position: absolute;
+    inset: 22px;
+    border: 3px dashed var(--board-edge);
+    border-radius: 18px;
+    pointer-events: none;
+}
+.board-cover  { width: 1300px; }
+.board-system { width: 1150px; }
+.board-demo   { width: 1728px; }
+
+/* 板子上的標題組 */
+.eyebrow { position: absolute; left: 88px; top: 76px; font-size: 30px; color: var(--red); }
+.heading { position: absolute; left: 84px; top: 124px; font-size: 68px; line-height: 1.2; font-weight: 400; color: var(--ink); }
+
+/* ===========================================
+   CARD：發到桌上的卡片（上緣色帶＝棋子顏色）
+   =========================================== */
+.card {
+    position: absolute;
+    background: var(--card);
+    border-radius: 22px;
+    border-top: 18px solid var(--c);
+    box-shadow: 0 10px 0 var(--card-edge), 0 22px 40px rgba(0, 0, 0, .35);
+}
+
+/* ===========================================
+   TOKEN：圓形棋子（「圈圈」）
+   =========================================== */
+.token {
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--c);
+    color: var(--tc, #fff);
+    font-family: var(--font-mono);
+    box-shadow: inset 0 -8px 0 rgba(0, 0, 0, .18);
+}
+
+/* ===========================================
+   SLIDE 1 — 封面
+   =========================================== */
+.cover-title { position: absolute; left: 82px; top: 150px; font-size: 136px; line-height: 1.15; font-weight: 400; color: var(--ink); }
+.cover-lead  { position: absolute; left: 88px; top: 500px; width: 1000px; font-size: 36px; line-height: 1.55; color: var(--ink-soft); }
+.track { position: absolute; left: 88px; bottom: 96px; display: flex; gap: 22px; align-items: center; }
+.track .token { width: 104px; height: 104px; font-size: 34px; }
+.track .dash { width: 40px; border-top: 6px dotted var(--board-edge); }
+.track .lbl { margin-left: 18px; font-size: 30px; color: var(--ink-soft); }
+
+.port-card { left: 1440px; width: 400px; height: 270px; padding: 28px 32px; }
+.port-card .n { font-family: var(--font-mono); font-size: 60px; line-height: 1; color: var(--ink); }
+.port-card .p { font-family: var(--font-mono); font-size: 26px; margin-top: 14px; color: var(--ct, var(--c)); }
+.port-card .d { font-size: 30px; margin-top: 8px; color: var(--ink-soft); }
+
+/* ===========================================
+   SLIDE 2 — 系統架構（三種 Client 連到一台 Server）
+   =========================================== */
+.diagram { position: absolute; left: 72px; top: 262px; width: 1006px; height: 430px; }
+.flow-lines { position: absolute; left: 0; top: 0; width: 1006px; height: 430px; overflow: visible; }
+.flow { fill: none; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 0 22; animation: packets .9s linear infinite; }
+@keyframes packets { to { stroke-dashoffset: -22; } }
+
+.client {
+    position: absolute;
+    left: 0;
+    width: 400px;
+    height: 122px;
+    padding: 18px 26px 18px 30px;
+    background: var(--card);
+    border-radius: 18px;
+    border-left: 16px solid var(--c);
+    box-shadow: 0 6px 0 var(--card-edge), 0 12px 24px rgba(43, 29, 20, .12);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+}
+.client .name { font-size: 30px; line-height: 1.2; color: var(--ink); }
+.client .port { font-family: var(--font-mono); font-size: 24px; color: var(--ink-soft); }
+
+.server {
+    position: absolute;
+    left: 590px;
+    top: 11px;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 14px solid var(--yellow);
+    box-shadow: inset 0 -14px 0 rgba(0, 0, 0, .35), 0 16px 30px rgba(43, 29, 20, .25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--board);
+}
+.server::before { content: ""; position: absolute; inset: 18px; border: 3px dashed rgba(243, 233, 210, .25); border-radius: 50%; }
+.server .tag  { font-family: var(--font-mono); font-size: 24px; letter-spacing: 4px; color: var(--yellow); }
+.server .name { font-size: 54px; line-height: 1.15; margin: 10px 0 14px; }
+.server .data { font-size: 24px; color: #D9CBB0; }
+
+.rules { position: absolute; left: 72px; top: 742px; width: 1006px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.rule { display: flex; gap: 16px; align-items: flex-start; font-size: 28px; line-height: 1.45; color: var(--ink); }
+.rule .dot { flex: none; width: 22px; height: 22px; margin-top: 10px; border-radius: 50%; background: var(--c); }
+
+.new-card { left: 1290px; top: 96px; width: 534px; height: 870px; padding: 40px 44px; border-top-color: var(--blue); display: flex; flex-direction: column; }
+.new-card h3 { font-size: 42px; line-height: 1.25; font-weight: 400; color: var(--ink); margin-bottom: 34px; }
+.new-list { list-style: none; display: flex; flex-direction: column; justify-content: space-between; flex: 1; }
+.new-list li { display: flex; gap: 22px; align-items: center; }
+.new-list .token { flex: none; width: 76px; height: 76px; font-size: 34px; }
+.new-list .t { font-size: 34px; line-height: 1.25; color: var(--ink); }
+.new-list .s { font-size: 25px; line-height: 1.45; color: var(--ink-soft); margin-top: 4px; }
+/* 「新」＝作業一之後加入；「改良」＝作業一就有、期末加強 */
+.tag-new { display: inline-block; margin-left: 10px; padding: 2px 12px; border-radius: 999px; font-size: 20px; line-height: 1.4; vertical-align: 5px; background: var(--yellow); color: var(--ink); }
+.tag-new.up { background: transparent; color: var(--ink-soft); box-shadow: inset 0 0 0 2px var(--board-edge); }
+.new-note { margin-top: 22px; font-size: 22px; color: var(--ink-soft); }
+.new-note .tag-new { margin: 0 6px 0 0; vertical-align: 2px; }
+
+/* ===========================================
+   SLIDE 3 — Demo 五步驟（棋盤路線＋每格一張卡）
+   =========================================== */
+.hint {
+    position: absolute;
+    right: 84px;
+    top: 140px;
+    padding: 12px 26px;
+    border-radius: 999px;
+    background: var(--yellow);
+    color: var(--ink);
+    font-size: 28px;
+    box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .12);
+}
+.path { position: absolute; left: 217px; top: 318px; width: 1292px; border-top: 8px dotted var(--board-edge); }
+.steps { position: absolute; left: 72px; top: 262px; width: 1584px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 32px; }
+.step { display: flex; flex-direction: column; align-items: center; }
+.step .token { width: 112px; height: 112px; font-size: 48px; position: relative; z-index: 2; }
+.step-card {
+    position: relative;
+    width: 100%;
+    margin-top: 28px;
+    flex: 1;
+    padding: 20px 20px 24px;
+    background: var(--card);
+    border-radius: 20px;
+    border-top: 14px solid var(--c);
+    box-shadow: 0 8px 0 var(--card-edge), 0 16px 30px rgba(43, 29, 20, .14);
+}
+.step-card .time { font-family: var(--font-mono); font-size: 24px; color: var(--ink-soft); }
+.step-card .name { font-size: 40px; line-height: 1.25; color: var(--ink); margin: 4px 0 14px; }
+.step-card .lbl  { font-size: 24px; color: var(--ct, var(--c)); margin-top: 10px; }
+.step-card .do   { font-size: 26px; line-height: 1.45; color: var(--ink); }
+.step-card .see  { font-size: 26px; line-height: 1.45; color: var(--ink-soft); }
+.step-card code  { font-family: var(--font-mono); font-size: 23px; background: #EFE5CC; padding: 0 6px; border-radius: 6px; }
+.sticker {
+    position: absolute;
+    right: -14px;
+    top: -34px;
+    padding: 6px 16px;
+    background: var(--red);
+    color: #fff;
+    font-size: 24px;
+    border-radius: 10px;
+    transform: rotate(8deg);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, .2);
+}
+
+/* ===========================================
+   MOTION：卡片「發牌」、棋子「落下」、文字「浮起」
+   只在目前這頁（.visible）播放；換回來會重播
+   =========================================== */
+.rise { opacity: 0; transform: translateY(24px); transition: transform .8s var(--ease-out), opacity .6s ease; }
+.slide.visible .rise { opacity: 1; transform: none; }
+
+.drop { opacity: 0; transform: translateY(-60px) scale(.8); transition: transform .7s var(--ease-bounce), opacity .3s ease; }
+.slide.visible .drop { opacity: 1; transform: none; }
+
+.deal { opacity: 0; transform: translate(260px, -40px) rotate(18deg); transition: transform .9s var(--ease-bounce), opacity .4s ease; }
+.slide.visible .deal { opacity: 1; transform: rotate(var(--r, 0deg)); }
+
+.pop { opacity: 0; transform: scale(.6); transition: transform .8s var(--ease-bounce), opacity .4s ease; }
+.slide.visible .pop { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .flow { animation: none; }
+}
+/* 網址加 ?static：關掉動畫、藏頁碼，給匯出截圖用 */
+.static .slide, .static .slide * { transition: none !important; animation: none !important; }
+.static .deck-controls { display: none !important; }
+
+@page { size: 1920px 1080px; margin: 0; }   /* Ctrl+P 或匯出 PDF：一頁一張投影片 */
+@media print {
+    html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .edit-hotzone, .edit-toggle, .edit-reset { display: none !important; }
+    .rise, .drop, .pop { opacity: 1 !important; transform: none !important; }
+    .deal { opacity: 1 !important; transform: rotate(var(--r, 0deg)) !important; }
+}
+
+/* ===========================================
+   PRESENTATION CHROME（在投影片外面）
+   頁碼、編輯按鈕
+   =========================================== */
+.deck-controls {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: rgba(243, 233, 210, .75);
+    background: rgba(16, 40, 30, .7);
+    padding: 6px 14px;
+    border-radius: 999px;
+    user-select: none;
+    transition: opacity .4s ease;
+}
+.deck-controls.idle { opacity: 0; }   /* 換頁時出現，2.5 秒後淡出，不擋到投影片 */
+
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle, .edit-reset {
+    position: fixed;
+    top: 16px;
+    z-index: 10001;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--board);
+    color: var(--ink);
+    font: 16px var(--font-main);
+    box-shadow: 0 4px 0 var(--board-edge);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s ease;
+}
+.edit-toggle { left: 16px; width: 44px; font-size: 20px; }
+.edit-reset  { left: 70px; padding: 0 16px; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--yellow); }
+body.editing .edit-reset { opacity: 1; pointer-events: auto; }
+body.editing [contenteditable="true"] { outline: 3px dashed rgba(47, 111, 176, .45); outline-offset: 4px; cursor: text; }
+body.editing [contenteditable="true"]:focus { outline-color: var(--blue); }
+</style>
+</head>
+<body>
+
+<!-- 編輯模式：滑鼠移到左上角或按 E 開啟，Ctrl+S 存成新的 HTML 檔 -->
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="編輯模式 (E)">✏️</button>
+<button class="edit-reset" id="editReset" title="清除這台電腦上的修改，回到原始內容">↺ 還原</button>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+    <!-- ===========================================
+         SLIDE 1 — 封面
+         講稿（約 10 秒）：
+         大家好，我們是第 9 組，題目是「圈圈桌遊店訂位與揪團系統」。
+         我們用 Socket 讓訂位、揪團、借桌遊，都能即時同步給每一個使用者。
+         =========================================== -->
+    <section class="slide active" aria-label="封面">
+        <div class="board board-cover">
+            <p class="eyebrow rise" style="transition-delay:.05s">資訊網路 Final Project · 第 9 組</p>
+            <h1 class="cover-title rise" style="transition-delay:.15s">圈圈桌遊店<br>訂位與揪團系統</h1>
+            <p class="cover-lead rise" style="transition-delay:.3s">用 Socket 讓訂位、揪團、借桌遊，即時同步給每一個使用者</p>
+            <div class="track" aria-label="Demo 五步驟">
+                <div class="token drop" style="--c:var(--red); transition-delay:.5s">1</div><div class="dash"></div>
+                <div class="token drop" style="--c:var(--yellow); --tc:var(--ink); transition-delay:.6s">2</div><div class="dash"></div>
+                <div class="token drop" style="--c:var(--blue); transition-delay:.7s">3</div><div class="dash"></div>
+                <div class="token drop" style="--c:var(--green); transition-delay:.8s">4</div><div class="dash"></div>
+                <div class="token drop" style="--c:var(--red); transition-delay:.9s">5</div>
+                <span class="lbl rise edit" style="transition-delay:1s">Demo 五步驟</span>
+            </div>
+        </div>
+        <div class="card port-card deal" style="top:110px; --c:var(--red); --r:-4deg; transition-delay:.35s"><div class="n edit">8000</div><div class="p edit">HTTP</div><div class="d edit">下載網頁</div></div>
+        <div class="card port-card deal" style="top:410px; --c:var(--blue); --r:3deg; transition-delay:.5s"><div class="n edit">8765</div><div class="p edit">WebSocket</div><div class="d edit">網頁・監控台</div></div>
+        <div class="card port-card deal" style="top:710px; --c:var(--yellow); --ct:var(--yellow-text); --r:-2deg; transition-delay:.65s"><div class="n edit">9000</div><div class="p edit">TCP</div><div class="d edit">命令列 Client</div></div>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 2 — 系統介紹
+         講稿（約 25 秒）：
+         架構很簡單：一台 Python Server，三種 Client。
+         網頁和投影的監控台走 WebSocket，命令列 Client 走純 TCP，三種 Client 講同一套 JSON 協定。
+         Server 一次只處理一個請求，兩個人同時訂同一張桌，只有封包先到的會成功，結果再主動推播給所有人。
+         右邊是主要功能：線上訂位、揪團聊天、借桌遊，還有投影用的監控台；
+         標「新」的是作業一之後加的。接下來直接用 Demo 一個一個給大家看。
+         （講完切到監控台視窗）
+         =========================================== -->
+    <section class="slide" aria-label="系統介紹">
+        <div class="board board-system">
+            <p class="eyebrow rise" style="transition-delay:.05s">系統介紹</p>
+            <h2 class="heading rise" style="transition-delay:.12s">一台 Server，三種 Client</h2>
+
+            <div class="diagram">
+                <!-- 封包流動的虛線：Client 右緣 → Server 圓的邊緣 -->
+                <svg class="flow-lines rise" style="transition-delay:.6s" viewBox="0 0 1006 430" aria-hidden="true">
+                    <line class="flow" x1="412" y1="61"  x2="650" y2="61"  stroke="#2F6FB0"/>
+                    <line class="flow" x1="412" y1="211" x2="580" y2="211" stroke="#2F6FB0"/>
+                    <line class="flow" x1="412" y1="361" x2="650" y2="361" stroke="#F2B33D"/>
+                </svg>
+                <div class="client rise" style="top:0px;   --c:var(--blue);   transition-delay:.2s"><p class="name">💻 網頁 Client</p><p class="port">WebSocket 8765</p></div>
+                <div class="client rise" style="top:150px; --c:var(--blue);   transition-delay:.3s"><p class="name">📺 投影監控台</p><p class="port">WebSocket 8765</p></div>
+                <div class="client rise" style="top:300px; --c:var(--yellow); transition-delay:.4s"><p class="name">⌨️ 命令列 Client</p><p class="port">TCP 9000</p></div>
+                <div class="server pop" style="transition-delay:.35s">
+                    <p class="tag">SERVER</p>
+                    <p class="name">Python<br>asyncio</p>
+                    <p class="data">資料存在 data.json</p>
+                </div>
+            </div>
+
+            <div class="rules">
+                <p class="rule rise" style="--c:var(--blue);   transition-delay:.7s"><span class="dot"></span><span>三種 Client<br>共用 JSON 協定</span></p>
+                <p class="rule rise" style="--c:var(--red);    transition-delay:.8s"><span class="dot"></span><span>asyncio.Lock<br>依到達順序處理</span></p>
+                <p class="rule rise" style="--c:var(--green);  transition-delay:.9s"><span class="dot"></span><span>Server 主動推播<br>桌況・借用・聊天</span></p>
+            </div>
+        </div>
+
+        <div class="card new-card deal" style="--r:1.2deg; transition-delay:.3s">
+            <h3>主要功能</h3>
+            <ul class="new-list">
+                <li><span class="token" style="--c:var(--blue)">📅</span><div><p class="t">線上訂位</p><p class="s">桌況即時同步，不會重複訂</p></div></li>
+                <li><span class="token" style="--c:var(--yellow)">👥</span><div><p class="t">揪團＋聊天室<span class="tag-new">新</span></p><p class="s">滿團通知，訊息只推給團員</p></div></li>
+                <li><span class="token" style="--c:var(--green)">🎲</span><div><p class="t">桌遊借用<span class="tag-new">新</span></p><p class="s">借走顯示使用中，可排隊</p></div></li>
+                <li><span class="token" style="--c:var(--red)">📡</span><div><p class="t">投影監控台<span class="tag-new">新</span></p><p class="s">即時日誌、線上人數、桌況</p></div></li>
+                <li><span class="token" style="--c:var(--blue)">🔌</span><div><p class="t">斷線自動重連<span class="tag-new up">改良</span></p><p class="s">心跳偵測，重連免登入</p></div></li>
+            </ul>
+            <p class="new-note"><span class="tag-new">新</span>作業一之後加入</p>
+        </div>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 3 — Demo 五步驟
+         講稿：這頁可以印出來當操作提示，Demo 時切到電腦 A 的監控台。
+         設備：電腦 A 接大銀幕，跑 Server，開監控台（admin）和網頁（user2 陳小美）；
+               電腦 B 放在業師面前，開網頁登入 user（王小明），組員在旁邊操作。
+         1 啟動與連入：「大銀幕這台電腦 A 是 Server，業師面前那台電腦 B 是另一個使用者，兩台透過網路連線。」
+           電腦 B 打開監控台上顯示的網址並登入，指著線上 Client 多一條、日誌出現電腦 B 的 IP。
+         2 線上訂位：「兩個人同時想訂最後一張桌會怎樣？」電腦 A 的網頁事先選好今天 20:00 的 C 桌（先不要送出）。
+           電腦 B 點同一格送出 → 大銀幕監控台的「今日桌況」C 桌 20:00 同一秒變成王小明並閃一下，日誌出現 reserve 和推播。
+           切到電腦 A 的網頁按送出 → 跳出「此桌位在該時段已被預約」。Server 一次只處理一個請求，同一張桌只會有一個人訂到。
+         3 開團＋聊天：電腦 B 在「我的預約」按「開團」，用剛訂的桌開 2 人團；電腦 A 在揪團大廳加入，兩邊同時跳出滿團通知，
+           接著兩台互傳訊息。聊天只推給同團成員。
+         4 借桌遊＋排隊：電腦 B 在桌遊清單借走「阿瓦隆」，電腦 A 的卡片馬上變「使用中」；A 按「排隊」，
+           B 按「歸還」，Server 自動借給排隊的 A，A 跳出「輪到你了」。每一盒同時只借給一個人。
+         5 斷線重連：電腦 A 切回監控台、關掉 Wi-Fi，等組員說電腦 B 變紅燈（約 10 秒）再打開；
+           電腦 B 自動重連、免重新登入，監控台日誌出現電腦 B 重新連線。
+           要講的：重連用有上限的指數退避，等待 1、2、4 秒一路加倍，上限 5 秒，Server 剛恢復時不會被同時狂連塞爆。
+           備案：電腦 A 按 Ctrl+C 再執行 python server.py（監控台和兩台的網頁都會斷線再自動連回）。
+         完整準備清單與備案見 docs/demo-guide.html。
+         =========================================== -->
+    <section class="slide" aria-label="Demo 五步驟">
+        <div class="board board-demo">
+            <p class="eyebrow rise" style="transition-delay:.05s">Demo 教學</p>
+            <h2 class="heading rise" style="transition-delay:.12s">現場 Demo：5 步，約 4 分鐘</h2>
+            <p class="hint pop" style="transition-delay:1.1s">電腦 A 投影＋Server · 電腦 B 給業師</p>
+
+            <div class="path rise" style="transition-delay:.2s"></div>
+            <div class="steps">
+                <div class="step">
+                    <div class="token drop" style="--c:var(--red); transition-delay:.25s">1</div>
+                    <div class="step-card rise" style="--c:var(--red); transition-delay:.45s">
+                        <p class="time">0:30 – 1:10</p>
+                        <p class="name">啟動與連入</p>
+                        <p class="lbl">怎麼做</p>
+                        <p class="do">電腦 A 執行<br><code>python server.py</code><br>B 開網址並登入</p>
+                        <p class="lbl">會看到</p>
+                        <p class="see">監控台日誌<br>出現 B 的 IP</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="token drop" style="--c:var(--yellow); --tc:var(--ink); transition-delay:.35s">2</div>
+                    <div class="step-card rise" style="--c:var(--yellow); --ct:var(--yellow-text); transition-delay:.55s">
+                        <span class="sticker">★ 重點</span>
+                        <p class="time">1:10 – 2:00</p>
+                        <p class="name">線上訂位</p>
+                        <p class="lbl">怎麼做</p>
+                        <p class="do">B 訂今天 20:00<br>最後一張 C 桌<br>A 再訂同一桌</p>
+                        <p class="lbl">會看到</p>
+                        <p class="see">大銀幕同一秒變色<br>A 被擋：已被預約</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="token drop" style="--c:var(--blue); transition-delay:.45s">3</div>
+                    <div class="step-card rise" style="--c:var(--blue); transition-delay:.65s">
+                        <p class="time">2:00 – 2:50</p>
+                        <p class="name">開團＋聊天</p>
+                        <p class="lbl">怎麼做</p>
+                        <p class="do">B 用這筆預約開團<br>A 加入並聊天</p>
+                        <p class="lbl">會看到</p>
+                        <p class="see">兩台跳出「滿團」<br>訊息即時互傳</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="token drop" style="--c:var(--green); transition-delay:.55s">4</div>
+                    <div class="step-card rise" style="--c:var(--green); transition-delay:.75s">
+                        <p class="time">2:50 – 3:35</p>
+                        <p class="name">借桌遊＋排隊</p>
+                        <p class="lbl">怎麼做</p>
+                        <p class="do">B 借走阿瓦隆<br>A 排隊、B 歸還</p>
+                        <p class="lbl">會看到</p>
+                        <p class="see">A 馬上變使用中<br>歸還自動輪到 A</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="token drop" style="--c:var(--red); transition-delay:.65s">5</div>
+                    <div class="step-card rise" style="--c:var(--red); transition-delay:.85s">
+                        <p class="time">3:35 – 4:15</p>
+                        <p class="name">斷線重連</p>
+                        <p class="lbl">怎麼做</p>
+                        <p class="do">電腦 A 關掉 Wi-Fi<br>約 10 秒再打開</p>
+                        <p class="lbl">會看到</p>
+                        <p class="see">電腦 B 變紅燈<br>自動重連、免登入</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+</div>
+
+<!-- 頁碼（在投影片外面，不會被印出來） -->
+<div class="deck-controls" id="slideCounter" aria-live="polite">1 / 3</div>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   ← → / 空白鍵 / PageUp PageDown / 滑鼠滾輪 / 手機滑動 換頁
+   Home / End 跳到第一頁 / 最後一頁，F 全螢幕
+   =========================================== */
+if (new URLSearchParams(location.search).has('static')) document.documentElement.classList.add('static');
+
+class SlidePresentation {
+    constructor() {
+        this.slides = [...document.querySelectorAll('.slide')];
+        this.stage = document.getElementById('deckStage');
+        this.counter = document.getElementById('slideCounter');
+        this.current = 0;
+        this.wheelLock = false;
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.setupWheelNav();
+        const fromHash = parseInt(location.hash.slice(1), 10);
+        this.showSlide(Number.isFinite(fromHash) ? fromHash - 1 : 0);
+    }
+
+    /* 把 1920×1080 的舞台等比縮放、置中到視窗 */
+    setupStageScale() {
+        const scale = () => {
+            const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * factor) / 2;
+            const y = (window.innerHeight - 1080 * factor) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+    }
+
+    /* 編輯文字時不要換頁 */
+    isTyping(e) {
+        return e.target && e.target.isContentEditable;
+    }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            if (this.isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+            switch (e.key) {
+                case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ':
+                    e.preventDefault(); this.next(); break;
+                case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+                    e.preventDefault(); this.prev(); break;
+                case 'Home': this.showSlide(0); break;
+                case 'End': this.showSlide(this.slides.length - 1); break;
+                case 'f': case 'F': this.toggleFullscreen(); break;
+            }
+        });
+    }
+
+    setupTouchNav() {
+        let x0 = null, y0 = null;
+        window.addEventListener('touchstart', (e) => {
+            x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+        }, { passive: true });
+        window.addEventListener('touchend', (e) => {
+            if (x0 === null || document.body.classList.contains('editing')) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            const dy = e.changedTouches[0].clientY - y0;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) > 50) {
+                const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+                d < 0 ? this.next() : this.prev();
+            }
+            x0 = y0 = null;
+        });
+    }
+
+    setupWheelNav() {
+        window.addEventListener('wheel', (e) => {
+            if (this.wheelLock || Math.abs(e.deltaY) < 20 || document.body.classList.contains('editing')) return;
+            this.wheelLock = true;
+            e.deltaY > 0 ? this.next() : this.prev();
+            setTimeout(() => { this.wheelLock = false; }, 800);
+        }, { passive: true });
+    }
+
+    next() { this.showSlide(this.current + 1); }
+    prev() { this.showSlide(this.current - 1); }
+
+    showSlide(index) {
+        this.current = Math.max(0, Math.min(index, this.slides.length - 1));
+        this.slides.forEach((slide, i) => {
+            const on = i === this.current;
+            slide.classList.toggle('active', on);
+            if (!on) slide.classList.remove('visible');
+        });
+        /* 先讓瀏覽器畫出「動畫前」的樣子，再加 .visible 播進場動畫 */
+        const slide = this.slides[this.current];
+        void slide.offsetWidth;
+        setTimeout(() => slide.classList.add('visible'), 30);
+        this.counter.textContent = `${this.current + 1} / ${this.slides.length}`;
+        this.counter.classList.remove('idle');
+        clearTimeout(this.counterTimer);
+        this.counterTimer = setTimeout(() => this.counter.classList.add('idle'), 2500);
+        try { history.replaceState(null, '', `#${this.current + 1}`); } catch (err) { /* file:// 有些瀏覽器不給改 */ }
+    }
+
+    toggleFullscreen() {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    }
+}
+
+/* ===========================================
+   INLINE EDITOR
+   E 鍵或左上角 ✏️：直接點文字修改，改完自動存在這台電腦的瀏覽器
+   Ctrl+S：下載一份含修改的新 HTML 檔
+   ↺ 還原：清掉這台電腦上的修改
+   =========================================== */
+class InlineEditor {
+    constructor() {
+        this.isActive = false;
+        this.storeKey = 'quanquan-final-demo-slides-v1';
+        this.toggle = document.getElementById('editToggle');
+        this.restore();
+    }
+
+    targets() {
+        return [...document.querySelectorAll('#deckStage h1, #deckStage h2, #deckStage h3, #deckStage p, #deckStage .edit')];
+    }
+
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        this.toggle.classList.toggle('active', this.isActive);
+        this.targets().forEach((el) => {
+            if (this.isActive) el.setAttribute('contenteditable', 'true');
+            else el.removeAttribute('contenteditable');
+        });
+        if (!this.isActive) {
+            this.save();
+            if (document.activeElement) document.activeElement.blur();
+            this.toggle.classList.remove('show');
+        }
+    }
+
+    save() {
+        try { localStorage.setItem(this.storeKey, JSON.stringify(this.targets().map((el) => el.innerHTML))); } catch (err) { /* 無法存就算了 */ }
+    }
+
+    restore() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(this.storeKey));
+            const els = this.targets();
+            if (Array.isArray(saved) && saved.length === els.length) els.forEach((el, i) => { el.innerHTML = saved[i]; });
+        } catch (err) { /* 存的資料壞了就用原始內容 */ }
+    }
+
+    reset() {
+        try { localStorage.removeItem(this.storeKey); } catch (err) { /* ignore */ }
+        location.reload();
+    }
+
+    download() {
+        this.save();
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+        clone.querySelector('body').classList.remove('editing');
+        clone.querySelectorAll('.slide').forEach((s, i) => {
+            s.classList.remove('visible');
+            s.classList.toggle('active', i === 0);
+        });
+        clone.querySelectorAll('.edit-toggle').forEach((b) => b.classList.remove('show', 'active'));
+        const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'final-demo-slides.html';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+}
+
+const deck = new SlidePresentation();
+const editor = new InlineEditor();
+
+/* --- 編輯按鈕：滑到左上角出現，離開 400ms 後收起 --- */
+const hotzone = document.querySelector('.edit-hotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+const hideLater = () => {
+    hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400);
+};
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', hideLater);
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', hideLater);
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+document.getElementById('editReset').addEventListener('click', () => editor.reset());
+
+document.addEventListener('input', () => { if (editor.isActive) editor.save(); });
+document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        editor.download();
+        return;
+    }
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable && !e.ctrlKey && !e.metaKey) {
+        editor.toggleEditMode();
+    }
+});
+</script>
+</body>
+</html>

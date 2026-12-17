@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title id="siteTitle">圈圈桌遊店 - 官方網站</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- src/vendor/ 有本機檔就用本機檔 (現場沒網路也能跑)；沒有的話 Server 會轉址到 CDN -->
+    <script src="vendor/tailwind.js"></script>
+    <script src="vendor/lucide.js"></script>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="flex flex-col min-h-screen font-sans text-gray-800">
@@ -43,24 +44,26 @@
     <main id="app-root" class="flex-grow animate-fade-in"></main>
 
     <div class="chatbot-toggle">
-        <button id="chatToggleBtn" onclick="toggleChat()" class="bg-indigo-600 hover:bg-indigo-500 text-white p-3 rounded-full shadow-lg" title="開啟客服">
+        <button id="chatToggleBtn" onclick="toggleChat()" class="relative bg-indigo-600 hover:bg-indigo-500 text-white p-3 rounded-full shadow-lg" title="客服 / 揪團聊天室">
             <i data-lucide="message-square" class="w-5 h-5"></i>
+            <span id="chatBadge" class="chat-badge" style="display:none">0</span>
         </button>
     </div>
 
     <div id="chatbotPanel" class="chatbot-panel" aria-hidden="true">
         <div class="chatbot-header">
-            <div class="flex items-center gap-2">
-                <i data-lucide="robot" class="w-5 h-5 text-cyan-300"></i>
-                <div>
-                    <div id="botNameText" class="font-bold">小圈機器人</div>
-                    <div id="botDescText" class="text-xs text-gray-300">客服助理 • 可詢問營業時間與預約</div>
+            <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="message-circle" class="w-5 h-5 text-cyan-300 shrink-0"></i>
+                <div class="min-w-0">
+                    <div id="chatTitle" class="font-bold truncate">小圈機器人</div>
+                    <div id="chatSubtitle" class="text-xs text-gray-300 truncate">客服助理 • 可詢問營業時間與預約</div>
                 </div>
             </div>
             <div>
                 <button onclick="toggleChat()" class="text-gray-300 hover:text-white px-2 py-1 rounded"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
         </div>
+        <div id="chatTabs" class="chat-tabs" style="display:none"></div>
         <div id="chatBody" class="chatbot-body"></div>
         <div class="chatbot-input-wrap">
             <input id="chatInput" class="chatbot-input" type="text" placeholder="輸入訊息並按 Enter 或按送出" aria-label="訊息輸入">
@@ -79,6 +82,8 @@
         </div>
     </div>
 
+    <div id="modalRoot"></div>
+
     <footer class="bg-gray-800 text-gray-300 py-8 mt-auto">
         <div class="max-w-7xl mx-auto px-4 text-center">
             <div class="flex justify-center space-x-6 mb-4">
@@ -91,6 +96,8 @@
     </footer>
 
     <script src="js/net.js"></script>
+    <script src="js/live.js"></script>
+    <script src="js/borrow.js"></script>
     <script src="js/script.js"></script>
 </body>
 </html>

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>期末 Demo 操作手冊 · 圈圈桌遊店</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* ===========================================
+   THEME：跟簡報同一套「桌遊攤在綠色桌布上」
+   =========================================== */
+:root {
+    --felt: #1E4A37;
+    --felt-dark: #163A2B;
+    --board: #F3E9D2;
+    --board-edge: #D9C9A3;
+    --card: #FFFDF6;
+    --card-edge: #E6DCC4;
+    --ink: #2B1D14;
+    --ink-soft: #6B5643;
+    --red: #D9452B;
+    --yellow: #F2B33D;
+    --blue: #2F6FB0;
+    --green: #3C9A5F;
+    --yellow-text: #9A6A0E;
+    --code-bg: #EFE5CC;
+    --font-main: 'Huninn', 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+    --font-mono: 'DM Mono', 'Consolas', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: var(--font-main);
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 1.7;
+    background:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, .018) 0 2px, transparent 2px 6px),
+        radial-gradient(ellipse at 40% 0%, var(--felt) 0%, var(--felt-dark) 70%) fixed;
+    min-height: 100vh;
+    padding: 40px 20px 80px;
+}
+
+code, .mono { font-family: var(--font-mono); }
+strong { font-weight: 400; color: var(--red); }   /* 粉圓體只有一種粗細，用顏色標重點 */
+code { font-size: .9em; background: var(--code-bg); padding: 1px 7px; border-radius: 6px; white-space: nowrap; }
+
+/* ===========================================
+   LAYOUT：一塊米色遊戲板當紙
+   =========================================== */
+.wrap { max-width: 1040px; margin: 0 auto; }
+
+.paper {
+    position: relative;
+    background: var(--board);
+    border-radius: 28px;
+    padding: 56px 60px 60px;
+    box-shadow: 0 14px 0 var(--board-edge), 0 26px 50px rgba(0, 0, 0, .35);
+}
+.paper::before {
+    content: "";
+    position: absolute;
+    inset: 18px;
+    border: 3px dashed var(--board-edge);
+    border-radius: 18px;
+    pointer-events: none;
+}
+
+/* ===========================================
+   HEADER
+   =========================================== */
+.eyebrow { color: var(--red); font-size: 18px; }
+h1 { font-size: 52px; line-height: 1.2; font-weight: 400; margin: 6px 0 12px; }
+.lead { font-size: 19px; color: var(--ink-soft); }
+
+.track { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 0; margin: 28px 0 8px; }
+.track .stop { display: flex; align-items: center; gap: 10px; }
+.track .stop span { font-size: 17px; }
+.track .dash { width: 34px; margin: 0 2px 0 14px; border-top: 5px dotted var(--board-edge); }
+.track { gap: 10px 0; }
+
+.token {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    background: var(--c, var(--ink-soft));
+    color: var(--tc, #fff);
+    font-family: var(--font-mono);
+    font-size: 20px;
+    line-height: 1;
+    box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .18);
+}
+.token.sm { width: 34px; height: 34px; font-size: 16px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .18); }
+
+/* 目錄 */
+.toc { display: flex; flex-wrap: wrap; gap: 10px; margin: 30px 0 0; }
+.toc a {
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--card);
+    border-radius: 999px;
+    padding: 6px 18px;
+    font-size: 16px;
+    box-shadow: 0 4px 0 var(--card-edge);
+    transition: transform .15s ease;
+}
+.toc a:hover { transform: translateY(-2px); }
+
+/* ===========================================
+   SECTIONS
+   =========================================== */
+section { margin-top: 56px; scroll-margin-top: 20px; }
+h2 { display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 400; line-height: 1.3; margin-bottom: 20px; }
+h3 { font-size: 22px; font-weight: 400; margin: 30px 0 14px; }
+.note { color: var(--ink-soft); font-size: 16px; margin-top: 14px; }
+.why { display: flex; gap: 10px; background: #FBF3DC; border: 2px dashed var(--yellow); border-radius: 14px; padding: 12px 18px; margin-bottom: 22px; font-size: 16px; }
+.who-tag { display: inline-block; margin: 20px 0 8px; padding: 2px 16px; border-radius: 999px; background: var(--ink); color: var(--board); font-size: 15px; }
+
+.card {
+    background: var(--card);
+    border-radius: 18px;
+    border-top: 12px solid var(--c, var(--board-edge));
+    box-shadow: 0 6px 0 var(--card-edge), 0 12px 24px rgba(43, 29, 20, .08);
+    padding: 20px 24px 22px;
+}
+
+/* --- 角色分工 --- */
+.roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.role .who small { font-size: 15px; color: var(--ink-soft); margin-left: 6px; }
+/* 腳本卡片上的「這一步誰講、誰做」 */
+.crew { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 10px; font-size: 14px; }
+.crew span { padding: 2px 12px; border-radius: 999px; background: #F7F0DE; }
+.crew .mic { background: var(--ink); color: var(--board); }
+.qa-who { display: inline-block; margin-left: 10px; padding: 0 10px; border-radius: 999px; background: #F7F0DE; color: var(--ink-soft); font-size: 14px; vertical-align: 2px; }
+.role .who { font-size: 22px; }
+.role .dev { color: var(--ink-soft); font-size: 15px; }
+.role .acc { margin: 10px 0 8px; font-size: 16px; }
+.role .acc code { font-size: 15px; }
+.role .job { font-size: 16px; }
+
+/* --- 事前準備：可勾選清單 --- */
+.checklist { list-style: none; display: grid; gap: 12px; }
+.checklist li { background: var(--card); border-radius: 14px; box-shadow: 0 4px 0 var(--card-edge); }
+.checklist label { display: flex; gap: 14px; padding: 14px 18px; cursor: pointer; }
+.checklist .t { min-width: 0; }
+.checklist input { appearance: none; flex: none; width: 26px; height: 26px; margin-top: 2px; border: 3px solid var(--board-edge); border-radius: 8px; background: #fff; cursor: pointer; display: grid; place-items: center; }
+.checklist input:checked { background: var(--green); border-color: var(--green); }
+.checklist input:checked::after { content: "✓"; color: #fff; font-size: 16px; line-height: 1; }
+.checklist li.done .t { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: rgba(107, 86, 67, .5); }
+.checklist .t b { font-weight: 400; color: var(--red); }
+.checklist .sub { display: block; color: var(--ink-soft); font-size: 15px; margin-top: 4px; }
+.checklist .sub + .sub { margin-top: 2px; }
+.reset-checks { margin-top: 12px; background: none; border: 0; color: var(--ink-soft); font: 15px var(--font-main); text-decoration: underline; cursor: pointer; }
+
+/* 指令方塊＋複製按鈕 */
+.cmd { position: relative; margin: 14px 0; background: var(--ink); color: #F3E9D2; border-radius: 14px; padding: 16px 110px 16px 22px; font-family: var(--font-mono); font-size: 16px; line-height: 1.7; white-space: pre; overflow-x: auto; }
+.cmd .copy { position: absolute; top: 12px; right: 12px; border: 0; border-radius: 999px; padding: 4px 14px; background: var(--yellow); color: var(--ink); font: 14px var(--font-main); cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .15); }
+.cmd .copy.ok { background: var(--green); color: #fff; }
+.cmd-cap { color: var(--ink-soft); font-size: 15px; margin-top: -6px; }
+
+ol.steps { padding-left: 0; list-style: none; counter-reset: s; display: grid; gap: 12px; margin-top: 8px; }
+ol.steps > li { counter-increment: s; position: relative; padding-left: 44px; min-width: 0; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--board); font-family: var(--font-mono); font-size: 15px; display: grid; place-items: center; }
+ol.steps ul { margin: 4px 0 0 20px; color: var(--ink-soft); font-size: 16px; }
+
+/* --- Demo 腳本：時間軸 --- */
+.timeline { display: grid; gap: 22px; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 39px; top: 30px; bottom: 30px; border-left: 6px dotted var(--board-edge); }
+.step { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 18px; position: relative; }
+.step .rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; }
+.step .rail .token { width: 64px; height: 64px; font-size: 28px; }
+.step .rail .time { font-family: var(--font-mono); font-size: 13px; color: var(--ink-soft); background: var(--board); padding: 0 4px; text-align: center; line-height: 1.4; }
+.step .card h4 { font-size: 24px; font-weight: 400; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sticker { font-size: 14px; color: #fff; background: var(--red); border-radius: 8px; padding: 1px 10px; transform: rotate(4deg); }
+.step .lbl { font-size: 14px; color: var(--ct, var(--c)); margin-top: 12px; letter-spacing: 1px; }
+.step .say { margin-top: 4px; background: #F7F0DE; border-radius: 12px; padding: 10px 16px; position: relative; }
+.step .say::before { content: "💬"; margin-right: 6px; }
+.step .see { margin: 4px 0 0 18px; }
+.step.minor .card { border-top-width: 6px; padding-top: 14px; padding-bottom: 16px; }
+.step.minor .rail .token { width: 48px; height: 48px; font-size: 18px; }
+
+/* --- 出狀況 --- */
+.trouble { display: grid; gap: 12px; }
+.trouble .row { display: grid; grid-template-columns: 260px minmax(0, 1fr); background: var(--card); border-radius: 14px; box-shadow: 0 4px 0 var(--card-edge); overflow: hidden; }
+.trouble .q { background: #F7E3D9; color: #8E2A17; padding: 14px 18px; }
+.trouble .q::before { content: "⚠ "; }
+.trouble .a { padding: 14px 20px; }
+.trouble .a b { font-weight: 400; color: var(--red); }
+
+/* --- QA --- */
+.qa-tools { margin-bottom: 14px; }
+.qa-tools button { border: 0; border-radius: 999px; padding: 6px 18px; background: var(--card); font: 15px var(--font-main); color: var(--ink); cursor: pointer; box-shadow: 0 4px 0 var(--card-edge); }
+details { background: var(--card); border-radius: 14px; box-shadow: 0 4px 0 var(--card-edge); margin-bottom: 12px; }
+summary { list-style: none; cursor: pointer; padding: 14px 20px 14px 56px; position: relative; font-size: 18px; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "Q"; position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-family: var(--font-mono); font-size: 15px; display: grid; place-items: center; }
+summary::after { content: "＋"; position: absolute; right: 20px; top: 14px; color: var(--ink-soft); }
+details[open] summary::after { content: "－"; }
+details .ans { padding: 0 24px 18px 56px; color: var(--ink); }
+
+footer { margin-top: 56px; color: var(--ink-soft); font-size: 15px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+footer a { color: var(--blue); }
+
+/* ===========================================
+   手機版
+   =========================================== */
+@media (max-width: 720px) {
+    .roles { grid-template-columns: 1fr; }
+    body { padding: 16px 10px 48px; font-size: 16px; }
+    .paper { padding: 36px 26px 40px; border-radius: 22px; }
+    .paper::before { inset: 10px; }
+    h1 { font-size: 36px; }
+    h2 { font-size: 26px; }
+    .track .dash { width: 14px; margin: 0 2px 0 8px; }
+    .step { grid-template-columns: 56px minmax(0, 1fr); gap: 12px; }
+    code { white-space: normal; overflow-wrap: anywhere; }
+    .step .rail .token { width: 48px; height: 48px; font-size: 22px; }
+    .timeline::before { left: 25px; }
+    .trouble .row { grid-template-columns: minmax(0, 1fr); }
+    .cmd { padding-right: 22px; padding-top: 48px; }
+}
+
+/* ===========================================
+   列印 / 匯出 PDF：白底 A4
+   =========================================== */
+@page { size: A4; margin: 14mm 12mm; }
+@media print {
+    body { background: #fff; padding: 0; font-size: 13px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .paper { box-shadow: none; padding: 0; background: #fff; }
+    .paper::before, .toc, .reset-checks, .qa-tools, .cmd .copy, footer, .timeline::before { display: none !important; }
+    ol.steps > li { break-inside: avoid; }
+    h1 { font-size: 34px; }
+    h2 { font-size: 22px; margin-bottom: 12px; }
+    section { margin-top: 28px; }
+    .card, .checklist li, .trouble .row, details { box-shadow: none; border: 1px solid var(--card-edge); }
+    .card, .checklist li, .trouble .row, details, .step { break-inside: avoid; }
+    .cmd { padding-right: 22px; font-size: 12px; }
+    .step .rail .time { background: #fff; }
+    .roles { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    summary::after { display: none; }
+    a { color: inherit; text-decoration: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="paper">
+
+    <!-- =========== HEADER =========== -->
+    <header>
+        <p class="eyebrow">資訊網路 Final Project · 第 9 組 · 圈圈桌遊店</p>
+        <h1>期末 Demo 操作手冊</h1>
+        <p class="lead">5 分鐘版，對應企畫書第七章的 Demo 流程。電腦 A 接大銀幕並跑 Server，電腦 B 放在業師面前當另一個使用者。</p>
+        <div class="track">
+            <div class="stop"><span class="token sm" style="--c:var(--red)">1</span><span>啟動與連入</span></div>
+            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--yellow); --tc:var(--ink)">2</span><span>線上訂位</span></div>
+            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--blue)">3</span><span>開團聊天</span></div>
+            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--green)">4</span><span>借桌遊排隊</span></div>
+            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--red)">5</span><span>斷網重連</span></div>
+        </div>
+        <nav class="toc">
+            <a href="#roles">👥 設備與分工</a>
+            <a href="#prep">🧰 事前準備</a>
+            <a href="#script">⏱ Demo 腳本</a>
+            <a href="#trouble">🛟 出狀況怎麼辦</a>
+            <a href="#qa">❓ QA</a>
+        </nav>
+    </header>
+
+    <!-- =========== 一、角色分工 =========== -->
+    <section id="roles">
+        <h2><span class="token" style="--c:var(--red)">1</span>設備與分工（2 台電腦，4 人）</h2>
+        <p class="why">💡 <span>大銀幕只能投一台，所以投影<strong>跑 Server 的電腦 A</strong>：台下看監控台上的每個封包和即時桌況。<strong>電腦 B 放在業師面前</strong>，是透過熱點連進來的另一個使用者，業師直接看到訂位、推播、聊天、借還桌遊和斷線重連。兩台之間的每個畫面，都是真的跨電腦資料交換。</span></p>
+        <div class="roles">
+            <div class="card role" style="--c:var(--yellow)">
+                <p class="who">🎤 蔣適桓<small>主講・前半</small></p>
+                <p class="dev">站在投影旁，拿麥克風</p>
+                <p class="acc">簡報 → ① 啟動與連入 → ② 線上訂位</p>
+                <p class="job">講完第 2 步交棒給陳鴻展；陳鴻展在講的時候幫忙看時間。QA 回答架構、Port、同時訂位、TCP／WebSocket。</p>
+            </div>
+            <div class="card role" style="--c:var(--green)">
+                <p class="who">🎤 陳鴻展<small>主講・後半</small></p>
+                <p class="dev">站在投影旁</p>
+                <p class="acc">③ 開團＋聊天 → ④ 借桌遊＋排隊 → ⑤ 斷線重連 → 結尾</p>
+                <p class="job">蔣適桓在講的時候幫忙看時間。QA 回答揪團聊天、桌遊借用、斷線重連與指數退避、還沒做的。</p>
+            </div>
+            <div class="card role" style="--c:var(--red)">
+                <p class="who">💻 王丞修<small>電腦 A・接大銀幕</small></p>
+                <p class="dev">坐電腦 A，跑 Server</p>
+                <p class="acc">監控台 <code>admin</code>／網頁 <code>user2</code>（陳小美）</p>
+                <p class="job">換簡報頁、<code>Alt</code>+<code>Tab</code> 切視窗；② 再訂同一張桌、③ 加入揪團並打字、④ 排隊、⑤ 關／開 Wi-Fi。出狀況時切備案（PDF、錄影）。</p>
+            </div>
+            <div class="card role" style="--c:var(--blue)">
+                <p class="who">💻 謝亞倫<small>電腦 B・業師面前</small></p>
+                <p class="dev">坐在業師旁邊操作</p>
+                <p class="acc">網頁 <code>user</code>（王小明）</p>
+                <p class="job">① 開網址並登入、② 訂位（請業師按送出）、③ 開團並回訊息、④ 借用再歸還、⑤ 變紅時喊「紅燈了」，連回來時喊「連回來了」。</p>
+            </div>
+        </div>
+        <p class="note">密碼都和帳號相同。這次 Demo 不用手機；手機只用來開熱點。</p>
+    </section>
+
+    <!-- =========== 二、事前準備 =========== -->
+    <section id="prep">
+        <h2><span class="token" style="--c:var(--yellow); --tc:var(--ink)">2</span>事前準備</h2>
+
+        <h3>📅 前一天（做完就打勾，會記在這台電腦）</h3>
+        <ul class="checklist" id="checklist">
+            <li><label><input type="checkbox"><span class="t">
+                <b>電腦 A 安裝套件</b>：<code>cd server</code> → <code>pip install -r requirements.txt</code>
+                <span class="sub">會裝 websockets、qrcode。電腦 B 只需要瀏覽器，不用裝 Python。</span>
+            </span></label></li>
+            <li><label><input type="checkbox"><span class="t">
+                <b>電腦 A 把專案複製出 OneDrive</b>（例如 <code>C:\demo\final_demo</code>）
+                <span class="sub">OneDrive 同步時會鎖住 data.json；程式雖然會重試，現場不要冒這個險。</span>
+            </span></label></li>
+            <li><label><input type="checkbox"><span class="t">
+                <b>網路</b>：用一支手機開熱點，兩台電腦都連這個熱點
+                <span class="sub">校園 Wi-Fi 常有「用戶端隔離」，兩台電腦之間會連不到。</span>
+                <span class="sub">熱點有行動數據，網頁的 Tailwind／Lucide 樣式才載得到。</span>
+            </span></label></li>
+            <li><label><input type="checkbox"><span class="t">
+                <b>離線樣式（建議）</b>：怕現場沒外網，先在電腦 A 下載兩個檔案放進 <code>src/vendor/</code>
+                <span class="sub"><code>src/vendor/tailwind.js</code> ← https://cdn.tailwindcss.com</span>
+                <span class="sub"><code>src/vendor/lucide.js</code> ← https://unpkg.com/lucide@latest</span>
+                <span class="sub">有放檔案 Server 就直接回本機檔案；沒放就自動轉到 CDN。</span>
+            </span></label></li>
+            <li><label><input type="checkbox"><span class="t">
+                <b>電腦 A 防火牆</b>：第一次執行 <code>python server.py</code> 時，「私人」和「公用」網路都勾選允許
+                <span class="sub">手機熱點常被 Windows 當成公用網路；沒勾的話電腦 B 連不進來。</span>
+            </span></label></li>
+            <li><label><input type="checkbox"><span class="t">
+                <b>用兩台電腦完整跑過一次</b>，順便錄一段影片當備案
+                <span class="sub">第 5 步也要試：電腦 A 關 Wi-Fi 再打開後，用 <code>ipconfig</code> 確認 IP 沒變。</span>
+            </span></label></li>
+        </ul>
+        <button class="reset-checks" id="resetChecks">清除勾選</button>
+
+        <h3>⏰ 上台前 10 分鐘</h3>
+        <p class="who-tag">💻 電腦 A（接大銀幕）・王丞修</p>
+        <div class="cmd">cd server
+python server.py --reset<button class="copy">複製</button></div>
+        <p class="cmd-cap">--reset 會回到預設資料：今天 20:00 只剩 C 桌（最後一張桌），所有桌遊都在店內。終端機會印出「其他電腦 / 手機請連：http://<strong>IP</strong>:8000」，熱點網段的那個就是電腦 B 要輸入的網址。</p>
+        <ol class="steps">
+            <li>瀏覽器打開 <code>http://127.0.0.1:8000/monitor.html</code>，用 <code>admin</code> / <code>admin</code> 登入。
+                <ul>
+                    <li>左邊的下拉選單選<strong>熱點網段的 IP</strong>（通常是 <code>192.168.x.x</code> 或 <code>172.20.10.x</code>），上面顯示的網址就是電腦 B 要輸入的。</li>
+                    <li>按 <code>F11</code> 全螢幕；字太小或太大，用 <code>Ctrl</code> + <code>+</code> / <code>-</code> 調整。</li>
+                </ul>
+            </li>
+            <li>另開一個瀏覽器視窗 <code>http://127.0.0.1:8000</code>，登入 <code>user2</code> / <code>user2</code>（陳小美）。
+                <ul>
+                    <li>登入後點「智慧預約」，在桌況表點<strong>今天 20:00 C 桌</strong>的「空桌」，下面的表單會自動填好。<strong>先不要送出</strong>，第 2 步才按。</li>
+                    <li>這兩個視窗都用 <code>127.0.0.1</code> 開，第 5 步關掉 Wi-Fi 時不會斷，監控台可以繼續顯示日誌。</li>
+                </ul>
+            </li>
+            <li>打開簡報 <code>docs/final-demo-slides.html</code>，停在第 1 頁。簡報、監控台、網頁三個視窗用 <code>Alt</code> + <code>Tab</code> 切換。</li>
+        </ol>
+
+        <p class="who-tag">💻 電腦 B（業師面前）・謝亞倫</p>
+        <ol class="steps">
+            <li>連上同一個熱點，瀏覽器先開一次 <code>http://電腦A的IP:8000</code>，左下角是綠色「● 已連線 電腦A的IP:8765」就代表連得到，然後把分頁關掉。
+                <ul>
+                    <li>第 1 步再現場輸入網址、登入，業師就能看到整個連線過程。</li>
+                </ul>
+            </li>
+            <li>謝亞倫坐在業師旁邊，先跟業師說「這台是另一個使用者，等一下訂位可以請您按送出」。</li>
+        </ol>
+
+        <p class="who-tag">🎤 主講・蔣適桓、陳鴻展</p>
+        <ol class="steps">
+            <li>各自把自己那幾步的「要講的」念熟。蔣適桓講簡報～第 2 步，陳鴻展講第 3 步～結尾。</li>
+            <li>對好交棒那一句：蔣適桓講完第 2 步說「接下來由陳鴻展介紹揪團和借桌遊」。</li>
+            <li>手機開好計時器：第 2 步結束約 2:00，第 4 步結束約 3:35，超過就跳過「畫面上會看到」的細節。</li>
+        </ol>
+    </section>
+
+    <!-- =========== 三、Demo 腳本 =========== -->
+    <section id="script">
+        <h2><span class="token" style="--c:var(--blue)">3</span>Demo 腳本（約 4 分 30 秒）</h2>
+        <p class="note" style="margin:-8px 0 22px">大銀幕全程是<strong>電腦 A</strong>（王丞修）：簡報 → 監控台 → 網頁，用 <code>Alt</code> + <code>Tab</code> 切換。<strong>電腦 B</strong>（謝亞倫）的畫面給業師直接看。前半由 蔣適桓 講，第 3 步起換 陳鴻展。</p>
+        <div class="timeline">
+
+            <div class="step minor">
+                <div class="rail"><span class="token" style="--c:var(--ink-soft)">▶</span><span class="time">0:00<br>0:30</span></div>
+                <div class="card" style="--c:var(--board-edge)">
+                    <h4>簡報</h4>
+                    <p class="crew"><span class="mic">🎤 蔣適桓</span><span>💻 A 王丞修：換頁，講完切到監控台</span><span>💻 B 謝亞倫：跟業師打招呼</span></p>
+                    <p class="lbl" style="--ct:var(--ink-soft)">怎麼做</p>
+                    <p>電腦 A 打開 <code>final-demo-slides.html</code>，講第 1–2 頁（按 F 全螢幕、← → 換頁），講完切到監控台。</p>
+                    <p class="lbl" style="--ct:var(--ink-soft)">講稿・第 1 頁（約 10 秒）</p>
+                    <p class="say">大家好，我們是第 9 組，題目是「圈圈桌遊店訂位與揪團系統」。我們用 Socket 讓訂位、揪團、借桌遊，都能即時同步給每一個使用者。</p>
+                    <p class="lbl" style="--ct:var(--ink-soft)">講稿・第 2 頁（約 25 秒）</p>
+                    <p class="say">架構很簡單：一台 Python Server，三種 Client。網頁和投影的監控台走 WebSocket，命令列 Client 走純 TCP，三種 Client 講同一套 JSON 協定。Server 一次只處理一個請求，兩個人同時訂同一張桌，只有封包先到的會成功，結果再主動推播給所有人。右邊是主要功能：線上訂位、揪團聊天、借桌遊，還有投影用的監控台；標「新」的是作業一之後加的。接下來直接用 Demo 一個一個給大家看。</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="rail"><span class="token" style="--c:var(--red)">1</span><span class="time">0:30<br>1:10</span></div>
+                <div class="card" style="--c:var(--red)">
+                    <h4>啟動與連入</h4>
+                    <p class="crew"><span class="mic">🎤 蔣適桓</span><span>💻 A 王丞修：停在監控台</span><span>💻 B 謝亞倫：開網址並登入</span></p>
+                    <p class="lbl">怎麼做</p>
+                    <p>電腦 A 切到監控台：IP、Port 表、線上 Client、即時日誌。謝亞倫在電腦 B 照監控台上顯示的網址（<code>http://電腦A的IP:8000</code>）打開網頁，登入 <code>user</code> / <code>user</code>（王小明）。</p>
+                    <p class="lbl">要講的</p>
+                    <p class="say">大銀幕這台電腦 A 是 Server，業師面前那台電腦 B 是另一個使用者，兩台透過網路連線。Server 同時開 HTTP 8000、WebSocket 8765、TCP 9000。電腦 B 先用 HTTP 下載網頁，再開一條 WebSocket 長連線；命令列 Client 則走 TCP。每一個連線、請求都即時寫在右邊的日誌。</p>
+                    <p class="lbl">畫面上會看到</p>
+                    <ul class="see">
+                        <li>日誌每行前面有毫秒時間與類別：<code>[WEB]</code> 下載網頁、<code>[WS]</code>／<code>[TCP]</code> Client 封包、<code>[ALL]</code> 推播給所有人、<code>[LFG]</code> 揪團、<code>[GAME]</code> 借桌遊、<code>[CHAT]</code>…</li>
+                        <li>「線上 Client」本來只有電腦 A 自己的監控台和網頁；電腦 B 連入後日誌出現它的 IP：<code>[WEB]</code> → <code>++</code> WebSocket 連線建立 → <code>login</code>，清單多一條。</li>
+                        <li>電腦 B 左下角綠燈「● 已連線 電腦A的IP:8765」（業師看得到）。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="rail"><span class="token" style="--c:var(--yellow); --tc:var(--ink)">2</span><span class="time">1:10<br>2:00</span></div>
+                <div class="card" style="--c:var(--yellow); --ct:var(--yellow-text)">
+                    <h4>線上訂位 <span class="sticker">★ 重點</span></h4>
+                    <p class="crew"><span class="mic">🎤 蔣適桓</span><span>💻 A 王丞修：看到變色後再訂同一桌</span><span>💻 B 謝亞倫：請業師按送出</span></p>
+                    <p class="lbl">怎麼做</p>
+                    <p>大銀幕停在監控台的「② 今日桌況」。電腦 A 的網頁（陳小美）事前已選好<strong>今天 20:00 C 桌</strong>、還沒送出。電腦 B 點「智慧預約」，在桌況表點今天 20:00 C 桌的「空桌」→ 按「確認鎖定座位」（可以請業師按）。接著電腦 A 用 <code>Alt</code> + <code>Tab</code> 切到網頁視窗，也按「確認鎖定座位」。</p>
+                    <p class="lbl">要講的</p>
+                    <p class="say">今天 20:00 只剩最後一張 C 桌，陳小美和業師都想訂。業師先送出，Server 寫入後<strong>主動推播</strong>給所有人，大銀幕的桌況同一秒變色，不用重新整理。陳小美晚一步送出，Server 一次只處理一個請求，發現這格已經有人，就回「已被預約」，所以同一張桌不會被兩個人訂到。接下來由陳鴻展介紹揪團和借桌遊。</p>
+                    <p class="lbl">畫面上會看到</p>
+                    <ul class="see">
+                        <li>電腦 B：「✅ 預約成功！今天 20:00 C 桌…」，桌況表那格變「我的預約」，下面「我的預約」多一筆。</li>
+                        <li>大銀幕：「今日桌況」C 桌 20:00 變成「王小明」並閃一下；日誌出現 <code>-&gt; reserve</code>、<code>&lt;- OK reserve</code>、<code>[ALL] 推播最新狀態給 N 個 Client</code>。</li>
+                        <li>電腦 A 的網頁：那格已自動變「已預約」；按送出跳出「❌ 此桌位在該時段已被預約」（<code>SLOT_TAKEN</code>），日誌多一行紅色 <code>FAIL reserve</code>。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="rail"><span class="token" style="--c:var(--blue)">3</span><span class="time">2:00<br>2:50</span></div>
+                <div class="card" style="--c:var(--blue)">
+                    <h4>開團＋聊天</h4>
+                    <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：加入揪團、打字</span><span>💻 B 謝亞倫：開團、回訊息</span></p>
+                    <p class="lbl">怎麼做</p>
+                    <p>電腦 B 在「我的預約」剛訂的那筆按「👥 開團」，遊戲填「阿瓦隆」、人數選 <strong>2</strong> → 發起（會自動綁定這張桌）。電腦 A 的網頁（陳小美）點「線上揪團大廳」，在這團按「加入」→ 自動開聊天室。兩台互傳訊息。</p>
+                    <p class="lbl">要講的</p>
+                    <p class="say">陳小美加入後團就滿了，Server 主動推播通知給兩台。聊天訊息只推給同團成員。（可以切回監控台指日誌的 <code>[LFG]</code>、<code>[CHAT]</code> 紀錄）</p>
+                    <p class="lbl">畫面上會看到</p>
+                    <ul class="see">
+                        <li>兩台同時跳出「滿團了！」通知，揪團卡片顯示「目前人數 2/2」與「滿團」。</li>
+                        <li>大銀幕上打的訊息即時出現在業師面前的電腦 B；電腦 B 回的訊息也即時出現在大銀幕。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="rail"><span class="token" style="--c:var(--green)">4</span><span class="time">2:50<br>3:35</span></div>
+                <div class="card" style="--c:var(--green)">
+                    <h4>借桌遊＋排隊</h4>
+                    <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：按排隊</span><span>💻 B 謝亞倫：借用 → 歸還</span></p>
+                    <p class="lbl">怎麼做</p>
+                    <p>電腦 A 的網頁視窗（陳小美）先點上方「桌遊清單」，停在<strong>阿瓦隆</strong>那張卡片。電腦 B 也開「桌遊清單」，按阿瓦隆的「借用」。大銀幕上的卡片變「使用中」後，電腦 A 按「排隊」；接著電腦 B 按「歸還」。</p>
+                    <p class="lbl">要講的</p>
+                    <p class="say">桌遊清單和每一盒的狀態都存在 Server。電腦 B 一借走，大銀幕上的卡片同一秒變成「使用中」；陳小美按排隊，等電腦 B 歸還時，Server 自動把這盒借給排隊的下一位，並推播通知。</p>
+                    <p class="lbl">畫面上會看到</p>
+                    <ul class="see">
+                        <li>電腦 B：「✅ 已借出《阿瓦隆 (Avalon)》#01」，上方「我的借用」出現這盒。</li>
+                        <li>大銀幕：阿瓦隆卡片變「● 使用中」→ 按排隊後變「使用中 · 排隊 1 人」「排第 1 位」。</li>
+                        <li>電腦 B 歸還後，大銀幕跳出「🎲 輪到你了！《阿瓦隆 (Avalon)》#01 已借給你」，卡片變「✅ 你借了 #01」。</li>
+                        <li>監控台日誌依序出現 <code>[GAME]</code> 借走、排隊、歸還、自動借給排隊的陳小美。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="rail"><span class="token" style="--c:var(--red)">5</span><span class="time">3:35<br>4:15</span></div>
+                <div class="card" style="--c:var(--red)">
+                    <h4>斷線重連</h4>
+                    <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：關／開 Wi-Fi</span><span>💻 B 謝亞倫：喊「紅燈了」</span></p>
+                    <p class="lbl">怎麼做</p>
+                    <p>電腦 A 切回監控台，從右下角<strong>關掉 Wi-Fi</strong>；等謝亞倫說「紅燈了」（約 10 秒）再打開。備案：電腦 A 在 Server 視窗按 <code>Ctrl+C</code>，再執行 <code>python server.py</code>。</p>
+                    <p class="lbl">要講的</p>
+                    <p class="say">現在把 Server 的網路拔掉。Client 每 4 秒送一次心跳，3 秒沒回應就判定斷線，接著自動重連。重連用的是<strong>有上限的指數退避</strong>：等待時間 1 秒、2 秒、4 秒一路加倍，到上限 5 秒就固定，這樣 Server 剛恢復時，不會被所有 Client 同時狂連塞爆。連回來後用 token 恢復登入，聊天紀錄和借用狀態也重新同步。</p>
+                    <p class="lbl">畫面上會看到</p>
+                    <ul class="see">
+                        <li>業師面前的電腦 B 燈號變紅「連線中斷 · N 秒後重試」→ Wi-Fi 打開後自動連回，跳出「已重新連上 Server，資料已同步」，不用重新登入。</li>
+                        <li>大銀幕的監控台不會斷（用 127.0.0.1 開的），日誌出現電腦 B 的 IP 重新連線（<code>++</code>）和 <code>resume</code>。</li>
+                        <li>用 <code>Ctrl+C</code> 備案時，監控台和兩台的網頁會一起變紅，Server 重開後全部自動連回。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step minor">
+                <div class="rail"><span class="token" style="--c:var(--ink-soft)">■</span><span class="time">4:15<br>4:30</span></div>
+                <div class="card" style="--c:var(--board-edge)">
+                    <h4>結尾</h4>
+                    <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：切回簡報</span></p>
+                    <p class="lbl" style="--ct:var(--ink-soft)">怎麼做</p>
+                    <p>切回簡報第 3 頁，或直接結束。</p>
+                    <p class="lbl" style="--ct:var(--ink-soft)">要講的</p>
+                    <p class="say">以上就是我們的系統：訂位、揪團聊天、桌遊借用都由 Server 即時同步，斷線也能自動接回。謝謝大家。</p>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- =========== 四、出狀況怎麼辦 =========== -->
+    <section id="trouble">
+        <h2><span class="token" style="--c:var(--green)">4</span>出狀況怎麼辦</h2>
+        <div class="trouble">
+            <div class="row"><div class="q">電腦 B 打不開電腦 A 的網址</div><div class="a">① 兩台都連同一個熱點　② 用電腦 A 終端機印出的熱點網段 IP（不是 127.0.0.1）　③ 電腦 A 防火牆是否允許「公用網路」　④ 在電腦 B 執行 <code>ping 電腦A的IP</code> 看通不通</div></div>
+            <div class="row"><div class="q">電腦 B 現場不能用（沒電、連不上）</div><div class="a">退回單機：電腦 A 開一個無痕視窗 <code>http://127.0.0.1:8000</code> 登入 <code>user</code> 當第二個使用者（無痕視窗的登入不會和一般視窗互相蓋掉）；第 5 步改用 <code>Ctrl+C</code> 重開 Server</div></div>
+            <div class="row"><div class="q">第 2 步電腦 A 的表單沒填好（例如頁面重新整理過）</div><div class="a">在表單的下拉選單直接選今天、C 桌、20:00 再送出，一樣會收到「已被預約」；來不及就跳過，直接進第 3 步</div></div>
+            <div class="row"><div class="q">電腦 B 訂位時就說「已被預約」</div><div class="a">排練時訂走了沒重設（或電腦 A 先送出了）。現場改訂別張「空桌」（例如今天 19:00 C 桌），第 3 步照樣用這筆預約開團。上台前一定要 <code>--reset</code></div></div>
+            <div class="row"><div class="q">阿瓦隆不是「● 可借」（排練時借走沒還）</div><div class="a">改借別款顯示「● 可借」的桌遊，流程一樣。上台前的 <code>--reset</code> 會把所有桌遊歸位</div></div>
+            <div class="row"><div class="q">電腦 A 開回 Wi-Fi 後，電腦 B 一直連不回</div><div class="a">電腦 A 的 IP 可能變了 → 在電腦 A 執行 <code>ipconfig</code> 看新的 IP，電腦 B 改開新網址；或改用 <code>Ctrl+C</code> 重開 Server 示範</div></div>
+            <div class="row"><div class="q">簡報 HTML 打不開或字型跑掉</div><div class="a">改開同資料夾的 <code>final-demo-slides.pdf</code>（字型已內嵌）或 <code>final-demo-slides.pptx</code>（講稿在備忘稿）</div></div>
+            <div class="row"><div class="q">電腦 B 的網頁沒有樣式（整頁白底沒排版）</div><div class="a">沒有外網又沒放 <code>src/vendor/</code>。確認熱點有行動數據；都不行就播錄影</div></div>
+            <div class="row"><div class="q">監控台說 Port 被占用</div><div class="a">電腦 A 上一個 Server 還沒關，把舊的視窗關掉再開</div></div>
+            <div class="row"><div class="q">資料被測試弄亂</div><div class="a">電腦 A 的 Server 視窗 <code>Ctrl+C</code> → <code>python server.py --reset</code>。<b>reset 會清掉登入狀態，監控台和兩台的網頁都要重新登入</b></div></div>
+            <div class="row"><div class="q">現場完全連不上</div><div class="a">播事前錄好的影片，口頭解說</div></div>
+        </div>
+    </section>
+
+    <!-- =========== 五、QA =========== -->
+    <section id="qa">
+        <h2><span class="token" style="--c:var(--red)">5</span>QA 可能被問的問題</h2>
+        <p class="note" style="margin:-8px 0 14px">每題後面標的是負責回答的人；王丞修、謝亞倫沒被點名就不用答。</p>
+        <div class="qa-tools"><button id="toggleAll">全部展開</button></div>
+
+        <details><summary>兩個人同時訂同一張桌會怎樣？<span class="qa-who">🎤 蔣適桓</span></summary>
+            <p class="ans">Server 用 asyncio 單一事件迴圈處理請求，修改資料時再加 <code>asyncio.Lock</code>，所以請求是一個一個依到達順序處理。先到的 <code>reserve</code> 檢查這格是空的就寫入；後到的人檢查時這格已經有人，就拿到 <code>SLOT_TAKEN</code>。同一個人在同一時段也不能重複訂（<code>DUPLICATE</code>）。</p></details>
+
+        <details><summary>別人訂了位，我的畫面怎麼知道？要一直重新整理嗎？<span class="qa-who">🎤 蔣適桓</span></summary>
+            <p class="ans">不用。資料一改變，Server 就主動推播 <code>state</code> 事件給所有連線中的 Client（WebSocket 和 TCP 都有）。網頁收到後只重畫桌況表，正在填的表單不會被洗掉；監控台的「今日桌況」也是靠同一個推播更新。</p></details>
+
+        <details><summary>怎麼知道斷線？<span class="qa-who">🎤 陳鴻展</span></summary>
+            <p class="ans">Client 每 4 秒送一次 <code>ping</code>，3 秒沒回應就主動斷開並重連。重連等待時間是有上限的指數退避：<code>min(1 秒 × 2^(n−1), 5 秒)</code>，也就是 1、2、4 秒加倍，之後固定 5 秒，連上就歸零。Server 端也有 WebSocket ping（10 秒），清掉死掉的連線。手機從背景切回來時也會立刻檢查一次。大型系統通常還會加隨機抖動（jitter），讓大家不要在同一秒重連；我們的 Client 少，沒有加。</p></details>
+
+        <details><summary>聊天訊息會不會被別團看到？<span class="qa-who">🎤 陳鴻展</span></summary>
+            <p class="ans">不會。Server 只把 <code>chat</code> 事件推給該團 <code>memberIds</code> 裡的人；非成員送訊息或讀歷史會拿到 <code>NOT_MEMBER</code>。另外有長度上限 200 字、5 秒內最多 5 則的洗版限制，畫面上的文字都有跳脫處理（防 XSS）。</p></details>
+
+        <details><summary>兩個人同時借同一盒桌遊會怎樣？<span class="qa-who">🎤 陳鴻展</span></summary>
+            <p class="ans">借用、排隊、歸還都在 Server 的同一把 <code>asyncio.Lock</code> 裡判斷，每一盒只有一個「借給誰」的欄位，所以只會有一個人借到。畫面上還顯示「可借」但別人先按了，Server 會回 <code>GAME_IN_USE</code>，網頁直接問要不要排隊。有人在排隊時，新來的人也不能插隊直接借。每人最多同時借 2 盒。</p></details>
+
+        <details><summary>缺件的桌遊怎麼處理？<span class="qa-who">🎤 陳鴻展</span></summary>
+            <p class="ans">店員在後台「庫存與維護」把那一盒標成「缺件警告」或「嚴重損耗」，就會暫停借出，所有人的卡片立刻變「整理中」。修好改回「良好」時，Server 自動借給排隊的人。店員也可以在後台新增桌遊（圖片上傳到 Server）或下架，所有人的清單同步更新。</p></details>
+
+        <details><summary>TCP 和 WebSocket 有什麼不同？<span class="qa-who">🎤 蔣適桓</span></summary>
+            <p class="ans">網頁只能用 WebSocket（8765）；命令列 Client（<code>cli_client.py</code>）用 Python <code>socket</code> 直接連 TCP（9000），一行一個 JSON。兩邊的訊息格式、指令完全相同，Server 用同一套處理函式。</p></details>
+
+        <details><summary>相較作業一新增了什麼？<span class="qa-who">🎤 蔣適桓</span></summary>
+            <p class="ans">會員自己發起揪團並綁定桌位、滿團自動通知、同團即時聊天室、桌遊借用與排隊（桌遊清單和每一盒的庫存改由 Server 管理，店員新增桌遊、標記缺件，所有人立即看到）、投影用監控台（QR Code、即時日誌、今日桌況與借用、連線數、處理時間）、心跳偵測與更快的重連。</p></details>
+
+        <details><summary>為什麼用兩台電腦 Demo？<span class="qa-who">🎤 蔣適桓</span></summary>
+            <p class="ans">大銀幕只能投一台，所以投影跑 Server 的電腦 A，台下看得到監控台上的每個封包和即時桌況；電腦 B 是透過熱點連進來的另一個使用者，放在業師面前，訂位、推播、聊天、借還桌遊和斷線重連都在另一台電腦上即時發生。作業一的「兩台主機測試」也是 Server 一台、Client 一台。</p></details>
+
+        <details><summary>手機可以用嗎？<span class="qa-who">🎤 陳鴻展</span></summary>
+            <p class="ans">可以。網頁有手機版，掃監控台上的 QR Code 就能連，連上後一樣能訂位、揪團、聊天、借桌遊；手機從背景切回來時也會立刻檢查連線。這次 Demo 只用兩台電腦。</p></details>
+
+        <details><summary>還沒做的？<span class="qa-who">🎤 陳鴻展</span></summary>
+            <p class="ans">HTTPS／WSS 加密（需要憑證，現場瀏覽器會跳警告）、登入失敗次數限制。</p></details>
+    </section>
+
+    <footer>
+        <span>第 9 組 · 圈圈桌遊店 訂位與揪團系統</span>
+        <span>簡報：<a href="final-demo-slides.html">HTML</a> · <a href="final-demo-slides.pdf">PDF</a> · <a href="final-demo-slides.pptx">PPT</a></span>
+    </footer>
+
+</div>
+</div>
+
+<script>
+/* ===========================================
+   前一天清單：勾選狀態存在這台電腦的瀏覽器
+   =========================================== */
+(() => {
+    const KEY = 'quanquan-demo-guide-checks-v3';
+    const boxes = [...document.querySelectorAll('#checklist input')];
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { /* ignore */ }
+    const paint = () => boxes.forEach((b) => b.closest('li').classList.toggle('done', b.checked));
+    boxes.forEach((b, i) => {
+        b.checked = !!saved[i];
+        b.addEventListener('change', () => {
+            try { localStorage.setItem(KEY, JSON.stringify(boxes.map((x) => x.checked))); } catch (e) { /* ignore */ }
+            paint();
+        });
+    });
+    paint();
+    document.getElementById('resetChecks').addEventListener('click', () => {
+        boxes.forEach((b) => { b.checked = false; });
+        try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+        paint();
+    });
+})();
+
+/* ===========================================
+   指令複製按鈕
+   =========================================== */
+document.querySelectorAll('.cmd .copy').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+        const text = [...btn.parentElement.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch (e) {
+            const ta = Object.assign(document.createElement('textarea'), { value: text });
+            document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        }
+        btn.textContent = '已複製'; btn.classList.add('ok');
+        setTimeout(() => { btn.textContent = '複製'; btn.classList.remove('ok'); }, 1500);
+    });
+});
+
+/* ===========================================
+   QA：全部展開／收合；列印時自動全部展開
+   =========================================== */
+const allDetails = [...document.querySelectorAll('#qa details')];
+const toggleAll = document.getElementById('toggleAll');
+toggleAll.addEventListener('click', () => {
+    const open = !allDetails.every((d) => d.open);
+    allDetails.forEach((d) => { d.open = open; });
+    toggleAll.textContent = open ? '全部收合' : '全部展開';
+});
+window.addEventListener('beforeprint', () => allDetails.forEach((d) => { d.open = true; }));
+if (new URLSearchParams(location.search).has('print')) allDetails.forEach((d) => { d.open = true; });
+</script>
+</body>
+</html>

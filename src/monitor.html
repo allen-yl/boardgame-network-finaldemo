@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圈圈桌遊店 · Server 監控台</title>
+    <!-- 投影用頁面：不依賴任何 CDN，現場沒有對外網路也能正常顯示 -->
+    <link rel="stylesheet" href="css/monitor.css">
+</head>
+<body>
+    <header class="top">
+        <div class="brand">🎲 圈圈桌遊店 <span>Server 監控台</span></div>
+        <div class="top-right">
+            <span>線上 <b id="statOnline">0</b> 條連線</span>
+            <span id="clock"></span>
+            <span id="conn" class="conn" data-state="connecting">連線中…</span>
+        </div>
+    </header>
+
+    <main class="grid">
+        <section class="card join">
+            <h2>① 掃描 QR Code 加入</h2>
+            <div class="qr" id="qrBox"><div class="noqr">登入後顯示 QR Code</div></div>
+            <div class="url" id="joinUrl">—</div>
+            <label class="small">Server IP：<select id="ipSelect"></select></label>
+            <table class="ports">
+                <tr><td>HTTP</td><td id="pHttp">8000</td><td>下載網頁</td></tr>
+                <tr><td>WebSocket</td><td id="pWs">8765</td><td>網頁長連線、推播</td></tr>
+                <tr><td>TCP</td><td id="pTcp">9000</td><td>CLI Client</td></tr>
+            </table>
+            <div class="small muted">測試帳號：user / user2 / user3 / user4（密碼同帳號）</div>
+        </section>
+
+        <section class="card clients">
+            <h2>線上 Client <span class="pill" id="clientCount">0</span></h2>
+            <ul id="clientList"></ul>
+            <div class="stats" id="stats"></div>
+        </section>
+
+        <section class="card board">
+            <h2>② 今日桌況 <span class="small muted" id="boardDate"></span></h2>
+            <table class="slots" id="boardTable"></table>
+            <h2 class="sub-h">🎲 桌遊借用 <span class="small muted" id="loanSum"></span></h2>
+            <ul id="loanList" class="loans"></ul>
+        </section>
+
+        <section class="card logs">
+            <h2>Server 即時日誌 <label class="small"><input type="checkbox" id="autoScroll" checked> 自動捲動</label></h2>
+            <div id="logBox" class="logbox"></div>
+        </section>
+    </main>
+
+    <div id="loginMask" class="mask hidden">
+        <form id="loginForm" class="login">
+            <h3>監控台需要管理員登入</h3>
+            <input name="username" placeholder="帳號" value="admin" autocomplete="username">
+            <input name="password" type="password" placeholder="密碼" autocomplete="current-password">
+            <button type="submit">登入</button>
+            <div id="loginErr" class="err"></div>
+        </form>
+    </div>
+
+    <script src="js/net.js"></script>
+    <script src="js/monitor.js"></script>
+</body>
+</html>
