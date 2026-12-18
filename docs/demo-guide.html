@@ -444,7 +444,7 @@ python server.py --reset<button class="copy">複製</button></div>
                     <h4>開團＋聊天</h4>
                     <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：加入揪團、打字</span><span>💻 B 謝亞倫：開團、回訊息</span></p>
                     <p class="lbl">怎麼做</p>
-                    <p>電腦 B 在「我的預約」剛訂的那筆按「👥 開團」，遊戲填「阿瓦隆」、人數選 <strong>2</strong> → 發起（會自動綁定這張桌）。電腦 A 的網頁（陳小美）點「線上揪團大廳」，在這團按「加入」→ 自動開聊天室。兩台互傳訊息。</p>
+                    <p>電腦 B 在「我的預約」剛訂的那筆按「👥 開團」，遊戲填「阿瓦隆」、人數選 <strong>2</strong> → 發起（會自動綁定這張桌）。電腦 A 的網頁（陳小美）點「線上揪團大廳」，找<strong>「20:00 · C 桌、主揪王小明」</strong>那團（大廳裡還有另一團阿瓦隆，別按錯），按「立即加入 (+1)」→ 跳出確認視窗按<strong>「確定」</strong>→ 自動開聊天室。兩台互傳訊息。</p>
                     <p class="lbl">要講的</p>
                     <p class="say">陳小美加入後團就滿了，Server 主動推播通知給兩台。聊天訊息只推給同團成員。（可以切回監控台指日誌的 <code>[LFG]</code>、<code>[CHAT]</code> 紀錄）</p>
                     <p class="lbl">畫面上會看到</p>
@@ -461,7 +461,7 @@ python server.py --reset<button class="copy">複製</button></div>
                     <h4>借桌遊＋排隊</h4>
                     <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：按排隊</span><span>💻 B 謝亞倫：借用 → 歸還</span></p>
                     <p class="lbl">怎麼做</p>
-                    <p>電腦 A 的網頁視窗（陳小美）先點上方「桌遊清單」，停在<strong>阿瓦隆</strong>那張卡片。電腦 B 也開「桌遊清單」，按阿瓦隆的「借用」。大銀幕上的卡片變「使用中」後，電腦 A 按「排隊」；接著電腦 B 按「歸還」。</p>
+                    <p>兩台先按聊天視窗右上的 <strong>✕</strong> 關掉聊天室（不然會擋住阿瓦隆卡片的按鈕）。電腦 A 的網頁視窗（陳小美）點上方「桌遊清單」，停在<strong>阿瓦隆</strong>那張卡片。電腦 B 也開「桌遊清單」，按阿瓦隆的「借用」。大銀幕上的卡片變「使用中」後，電腦 A 按「排隊」；接著電腦 B 按「歸還」。</p>
                     <p class="lbl">要講的</p>
                     <p class="say">桌遊清單和每一盒的狀態都存在 Server。電腦 B 一借走，大銀幕上的卡片同一秒變成「使用中」；陳小美按排隊，等電腦 B 歸還時，Server 自動把這盒借給排隊的下一位，並推播通知。</p>
                     <p class="lbl">畫面上會看到</p>
@@ -485,7 +485,7 @@ python server.py --reset<button class="copy">複製</button></div>
                     <p class="say">現在把 Server 的網路拔掉。Client 每 4 秒送一次心跳，3 秒沒回應就判定斷線，接著自動重連。重連用的是<strong>有上限的指數退避</strong>：等待時間 1 秒、2 秒、4 秒一路加倍，到上限 5 秒就固定，這樣 Server 剛恢復時，不會被所有 Client 同時狂連塞爆。連回來後用 token 恢復登入，聊天紀錄和借用狀態也重新同步。</p>
                     <p class="lbl">畫面上會看到</p>
                     <ul class="see">
-                        <li>業師面前的電腦 B 燈號變紅「連線中斷 · N 秒後重試」→ Wi-Fi 打開後自動連回，跳出「已重新連上 Server，資料已同步」，不用重新登入。</li>
+                        <li>業師面前的電腦 B 左下燈號變紅「✕ 連線中斷，N 秒後重試 (第 N 次)」，等待秒數會 1、2、4、5 秒慢慢變長 → Wi-Fi 打開後自動連回，跳出「已重新連上 Server，資料已同步」，不用重新登入。</li>
                         <li>大銀幕的監控台不會斷（用 127.0.0.1 開的），日誌出現電腦 B 的 IP 重新連線（<code>++</code>）和 <code>resume</code>。</li>
                         <li>用 <code>Ctrl+C</code> 備案時，監控台和兩台的網頁會一起變紅，Server 重開後全部自動連回。</li>
                     </ul>
