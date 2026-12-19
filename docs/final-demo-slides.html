@@ -356,6 +356,51 @@ svg {
 }
 
 /* ===========================================
+   SLIDE 3 — TCP/IP 五層（每層一列：編號・層名・這次訂位發生什麼・誰負責）
+   =========================================== */
+.track .token.word { font-family: var(--font-main); font-size: 30px; }
+.layers { position: absolute; left: 72px; top: 244px; width: 1584px; display: flex; flex-direction: column; gap: 14px; }
+.layer {
+    display: grid;
+    grid-template-columns: 84px 250px 1fr 250px;
+    align-items: center;
+    gap: 26px;
+    height: 102px;
+    padding: 0 26px 0 18px;
+    background: var(--card);
+    border-radius: 18px;
+    box-shadow: 0 6px 0 var(--card-edge), 0 12px 24px rgba(43, 29, 20, .12);
+}
+.layer .token { width: 74px; height: 74px; font-size: 34px; }
+.layer .ln { font-size: 34px; line-height: 1.15; color: var(--ink); }
+.layer .en { font-family: var(--font-mono); font-size: 22px; color: var(--ink-soft); }
+.layer .what { font-size: 25px; line-height: 1.4; color: var(--ink); }
+.layer .who { justify-self: end; font-size: 24px; padding: 8px 20px; border-radius: 999px; background: #EFE5CC; color: var(--ink-soft); white-space: nowrap; }
+.layer.ours .who { background: var(--yellow); color: var(--ink); }
+.layer code, .why code, .fix code { font-family: var(--font-mono); font-size: .86em; background: #EFE5CC; padding: 0 6px; border-radius: 6px; }
+.layer-note { position: absolute; left: 88px; top: 832px; font-size: 26px; color: var(--ink-soft); }
+.layer-note strong { color: var(--ink); font-weight: 400; }
+
+/* ===========================================
+   SLIDE 4 — 核心技術（左：為什麼這樣選　右：問題→解法　下：一次訂位的流程）
+   =========================================== */
+.col-h { font-size: 32px; font-weight: 400; color: var(--red); margin-bottom: 10px; }
+.why { position: absolute; left: 72px; top: 236px; width: 700px; display: flex; flex-direction: column; gap: 20px; }
+.why-item { display: flex; gap: 20px; align-items: flex-start; }
+.why-item .token { flex: none; width: 66px; height: 66px; font-size: 30px; margin-top: 4px; }
+.why-item .t { font-size: 30px; line-height: 1.3; color: var(--ink); }
+.why-item .s { font-size: 23px; line-height: 1.4; color: var(--ink-soft); margin-top: 2px; }
+.fix { position: absolute; left: 830px; top: 236px; width: 826px; display: flex; flex-direction: column; gap: 12px; }
+.fix-row { background: var(--card); border-radius: 16px; padding: 12px 24px; box-shadow: 0 5px 0 var(--card-edge), 0 10px 20px rgba(43, 29, 20, .10); }
+.fix-row .q { font-size: 22px; line-height: 1.35; color: var(--ink-soft); }
+.fix-row .a { font-size: 25px; line-height: 1.4; color: var(--ink); margin-top: 2px; }
+.fix-row .a::before { content: "→ "; color: var(--green); }
+.seq-h { position: absolute; left: 88px; top: 742px; font-size: 26px; color: var(--ink-soft); }
+.seq { position: absolute; left: 72px; top: 790px; width: 1584px; display: flex; align-items: center; justify-content: space-between; }
+.seq .chip { padding: 12px 22px; border-radius: 14px; background: var(--card); font-size: 26px; color: var(--ink); box-shadow: inset 0 -6px 0 var(--c), 0 6px 14px rgba(43, 29, 20, .12); white-space: nowrap; }
+.seq .arr { font-size: 32px; color: var(--ink-soft); }
+
+/* ===========================================
    MOTION：卡片「發牌」、棋子「落下」、文字「浮起」
    只在目前這頁（.visible）播放；換回來會重播
    =========================================== */
@@ -441,22 +486,21 @@ body.editing [contenteditable="true"]:focus { outline-color: var(--blue); }
 
     <!-- ===========================================
          SLIDE 1 — 封面
-         講稿（約 10 秒）：
+         講稿（約 5 秒）：
          大家好，我們是第 9 組，題目是「圈圈桌遊店訂位與揪團系統」。
-         我們用 Socket 讓訂位、揪團、借桌遊，都能即時同步給每一個使用者。
+         今天依序講：專案介紹、TCP/IP 五層、我們著重的網路技術，最後現場 Demo。
          =========================================== -->
     <section class="slide active" aria-label="封面">
         <div class="board board-cover">
             <p class="eyebrow rise" style="transition-delay:.05s">資訊網路 Final Project · 第 9 組</p>
             <h1 class="cover-title rise" style="transition-delay:.15s">圈圈桌遊店<br>訂位與揪團系統</h1>
-            <p class="cover-lead rise" style="transition-delay:.3s">用 Socket 讓訂位、揪團、借桌遊，即時同步給每一個使用者</p>
-            <div class="track" aria-label="Demo 五步驟">
-                <div class="token drop" style="--c:var(--red); transition-delay:.5s">1</div><div class="dash"></div>
-                <div class="token drop" style="--c:var(--yellow); --tc:var(--ink); transition-delay:.6s">2</div><div class="dash"></div>
-                <div class="token drop" style="--c:var(--blue); transition-delay:.7s">3</div><div class="dash"></div>
-                <div class="token drop" style="--c:var(--green); transition-delay:.8s">4</div><div class="dash"></div>
-                <div class="token drop" style="--c:var(--red); transition-delay:.9s">5</div>
-                <span class="lbl rise edit" style="transition-delay:1s">Demo 五步驟</span>
+            <p class="cover-lead rise" style="transition-delay:.3s">桌位、桌遊都是有限資源，多人同時搶時，由 Server 統一判斷並即時推播給每個人</p>
+            <div class="track" aria-label="報告流程">
+                <div class="token word drop" style="--c:var(--red); transition-delay:.5s">介紹</div><div class="dash"></div>
+                <div class="token word drop" style="--c:var(--yellow); --tc:var(--ink); transition-delay:.6s">五層</div><div class="dash"></div>
+                <div class="token word drop" style="--c:var(--blue); transition-delay:.7s">技術</div><div class="dash"></div>
+                <div class="token word drop" style="--c:var(--green); transition-delay:.8s">Demo</div>
+                <span class="lbl rise edit" style="transition-delay:1s">5 分鐘</span>
             </div>
         </div>
         <div class="card port-card deal" style="top:110px; --c:var(--red); --r:-4deg; transition-delay:.35s"><div class="n edit">8000</div><div class="p edit">HTTP</div><div class="d edit">下載網頁</div></div>
@@ -465,18 +509,16 @@ body.editing [contenteditable="true"]:focus { outline-color: var(--blue); }
     </section>
 
     <!-- ===========================================
-         SLIDE 2 — 系統介紹
+         SLIDE 2 — 專案介紹
          講稿（約 25 秒）：
-         架構很簡單：一台 Python Server，三種 Client。
-         網頁和投影的監控台走 WebSocket，命令列 Client 走純 TCP，三種 Client 講同一套 JSON 協定。
-         Server 一次只處理一個請求，兩個人同時訂同一張桌，只有封包先到的會成功，結果再主動推播給所有人。
-         右邊是主要功能：線上訂位、揪團聊天、借桌遊，還有投影用的監控台；
-         標「新」的是作業一之後加的。接下來直接用 Demo 一個一個給大家看。
-         （講完切到監控台視窗）
+         桌遊店只有 A、B、C 三張桌，每一盒桌遊也只有一份，很多人會同時搶同一個有限資源。
+         所以我們把資料全部放在一台 Python Server：Server 是唯一的裁判，負責驗證身分、判斷衝突、存檔，再主動推播給大家；
+         Client 只負責送出請求、顯示結果。網頁和投影的監控台走 WebSocket，命令列 Client 走純 TCP，三種 Client 講同一套 JSON 協定。
+         右邊是主要功能：線上訂位、揪團聊天、借桌遊、投影監控台，標「新」的是作業一之後加的。
          =========================================== -->
-    <section class="slide" aria-label="系統介紹">
+    <section class="slide" aria-label="專案介紹">
         <div class="board board-system">
-            <p class="eyebrow rise" style="transition-delay:.05s">系統介紹</p>
+            <p class="eyebrow rise" style="transition-delay:.05s">專案介紹</p>
             <h2 class="heading rise" style="transition-delay:.12s">一台 Server，三種 Client</h2>
 
             <div class="diagram">
@@ -497,9 +539,9 @@ body.editing [contenteditable="true"]:focus { outline-color: var(--blue); }
             </div>
 
             <div class="rules">
-                <p class="rule rise" style="--c:var(--blue);   transition-delay:.7s"><span class="dot"></span><span>三種 Client<br>共用 JSON 協定</span></p>
-                <p class="rule rise" style="--c:var(--red);    transition-delay:.8s"><span class="dot"></span><span>asyncio.Lock<br>依到達順序處理</span></p>
-                <p class="rule rise" style="--c:var(--green);  transition-delay:.9s"><span class="dot"></span><span>Server 主動推播<br>桌況・借用・聊天</span></p>
+                <p class="rule rise" style="--c:var(--blue);   transition-delay:.7s"><span class="dot"></span><span>Client 只負責<br>送請求、顯示結果</span></p>
+                <p class="rule rise" style="--c:var(--red);    transition-delay:.8s"><span class="dot"></span><span>Server 是裁判<br>判衝突、存檔、推播</span></p>
+                <p class="rule rise" style="--c:var(--green);  transition-delay:.9s"><span class="dot"></span><span>三種 Client<br>共用 JSON 協定</span></p>
             </div>
         </div>
 
@@ -517,40 +559,133 @@ body.editing [contenteditable="true"]:focus { outline-color: var(--blue); }
     </section>
 
     <!-- ===========================================
-         SLIDE 3 — Demo 五步驟
-         講稿：這頁可以印出來當操作提示，Demo 時切到電腦 A 的監控台。
+         SLIDE 3 — TCP/IP 五層
+         講稿（約 1 分鐘）：
+         用一次訂位來看資料怎麼走：王小明在電腦 B 按「送出預約」。
+         應用層是我們自己寫的：把請求包成 JSON，action 是 reserve，放進 WebSocket 訊框；Server 用同一個 id 回覆成功或 SLOT_TAKEN。
+         傳輸層用 TCP：作業系統配一個臨時 Port 當來源，目的是 Server 的 8765，TCP 保證不掉、不亂序。
+         網路層是 IP：來源是電腦 B 的 IP、目的是電腦 A 的 IP，兩台在同一個熱點網段，不用經過外面的路由器。
+         資料連結層是 Wi-Fi 訊框：用 ARP 查到電腦 A 的 MAC 位址，由手機熱點轉送。
+         實體層就是 2.4 或 5 GHz 的無線電波。
+         電腦 B 由上往下一層層包起來，電腦 A 收到後由下往上拆開，最後交給我們的 Server 程式。
+         下面三層交給作業系統和網卡，我們的程式碼集中在上面兩層，接下來說明這兩層。
+         =========================================== -->
+    <section class="slide" aria-label="TCP/IP 五層">
+        <div class="board board-demo">
+            <p class="eyebrow rise" style="transition-delay:.05s">TCP/IP 五層架構</p>
+            <h2 class="heading rise" style="transition-delay:.12s">一次訂位，走過五層</h2>
+            <p class="hint pop" style="transition-delay:.9s">例：電腦 B 按「送出預約」→ 電腦 A 的 Server</p>
+
+            <div class="layers">
+                <div class="layer ours rise" style="--c:var(--red); transition-delay:.2s">
+                    <span class="token">5</span>
+                    <div><p class="ln">應用層</p><p class="en">Application</p></div>
+                    <p class="what">自訂 JSON 放進 WebSocket 訊框：<code>{"id":7,"action":"reserve",…}</code><br>Server 用同一個 id 回覆 <code>ok</code> 或 <code>SLOT_TAKEN</code></p>
+                    <p class="who">我們寫的程式</p>
+                </div>
+                <div class="layer ours rise" style="--c:var(--yellow); --tc:var(--ink); transition-delay:.3s">
+                    <span class="token">4</span>
+                    <div><p class="ln">傳輸層</p><p class="en">Transport</p></div>
+                    <p class="what">TCP：來源 Port 由作業系統配（如 52314）→ 目的 Port <strong>8765</strong><br>三向交握建立連線，保證不掉、不亂序</p>
+                    <p class="who">我們選 TCP・Port</p>
+                </div>
+                <div class="layer rise" style="--c:var(--blue); transition-delay:.4s">
+                    <span class="token">3</span>
+                    <div><p class="ln">網路層</p><p class="en">Network</p></div>
+                    <p class="what">IP 封包：來源 電腦 B 的 IP → 目的 電腦 A 的 IP<br>兩台在同一個熱點網段，直接送達</p>
+                    <p class="who">作業系統</p>
+                </div>
+                <div class="layer rise" style="--c:var(--green); transition-delay:.5s">
+                    <span class="token">2</span>
+                    <div><p class="ln">資料連結層</p><p class="en">Link</p></div>
+                    <p class="what">Wi-Fi 訊框：用 ARP 查到電腦 A 的 MAC 位址<br>經手機熱點（AP）轉送給電腦 A</p>
+                    <p class="who">網卡驅動</p>
+                </div>
+                <div class="layer rise" style="--c:var(--ink); transition-delay:.6s">
+                    <span class="token">1</span>
+                    <div><p class="ln">實體層</p><p class="en">Physical</p></div>
+                    <p class="what">2.4 / 5 GHz 無線電波承載 0 與 1 的訊號</p>
+                    <p class="who">網卡硬體</p>
+                </div>
+            </div>
+            <p class="layer-note rise" style="transition-delay:.8s">電腦 B 由上往下<strong>一層層包起來</strong>，電腦 A 由下往上<strong>拆開</strong>，最後交給 Server 程式</p>
+        </div>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 4 — 核心網路技術
+         講稿（約 1 分 15 秒）：
+         我們最著重應用層和傳輸層。
+         傳輸層選 TCP 不選 UDP：訂位和借桌遊一筆都不能掉、不能亂序，TCP 已經保證可靠有序，不用自己做重傳。
+         應用層用 WebSocket 長連線：一般 HTTP 只能 Client 問了 Server 才答，長連線讓 Server 能主動推播桌況和聊天。
+         上面跑我們自訂的 JSON 協定：每個請求帶 id，回應帶回同一個 id 配對；推播用 type event 區分。
+         實作時遇到四個問題：
+         第一，TCP 是位元組串流，沒有訊息邊界，所以命令列 Client 每則 JSON 用換行結尾；WebSocket 本身就有訊框。
+         第二，兩個人同時訂同一桌：Server 用 asyncio.Lock 依到達順序一次處理一個，後到的收到 SLOT_TAKEN。
+         第三，拔網路時收不到 FIN，TCP 不會馬上發現斷線，所以我們在應用層加心跳：每 4 秒 ping，3 秒沒回就判定斷線。
+         第四，Server 恢復時大家同時重連會塞爆，所以用有上限的指數退避：1、2、4 秒一路加倍，上限 5 秒，再用 token 恢復登入。
+         下面就是一次訂位的流程，接下來現場 Demo 給大家看。（講完切到監控台）
+         =========================================== -->
+    <section class="slide" aria-label="核心網路技術">
+        <div class="board board-demo">
+            <p class="eyebrow rise" style="transition-delay:.05s">核心網路技術</p>
+            <h2 class="heading rise" style="transition-delay:.12s">主打：應用層＋傳輸層</h2>
+            <p class="hint pop" style="transition-delay:.9s">TCP 長連線＋自訂 JSON 協定</p>
+
+            <div class="why rise" style="transition-delay:.2s">
+                <h3 class="col-h">為什麼這樣選</h3>
+                <div class="why-item"><span class="token" style="--c:var(--yellow); --tc:var(--ink)">4</span><div><p class="t">TCP，不用 UDP</p><p class="s">訂位、借桌遊一筆都不能掉、不能亂序；<br>TCP 保證可靠有序，不用自己做重傳</p></div></div>
+                <div class="why-item"><span class="token" style="--c:var(--red)">5</span><div><p class="t">WebSocket 長連線</p><p class="s">HTTP 只能 Client 問了才答；<br>長連線讓 Server 主動推播桌況、聊天</p></div></div>
+                <div class="why-item"><span class="token" style="--c:var(--red)">5</span><div><p class="t">自訂 JSON 協定</p><p class="s">請求 <code>{id, action, data}</code>，回應帶同一個 id；<br>推播用 <code>type:"event"</code> 區分</p></div></div>
+            </div>
+
+            <div class="fix rise" style="transition-delay:.35s">
+                <h3 class="col-h">遇到的問題 → 解法</h3>
+                <div class="fix-row"><p class="q">TCP 是位元組串流，沒有訊息邊界</p><p class="a">每則 JSON 以換行 <code>\n</code> 結尾；WebSocket 自帶訊框</p></div>
+                <div class="fix-row"><p class="q">兩個人同時訂同一張桌</p><p class="a"><code>asyncio.Lock</code> 依到達順序處理，後到的收到 <code>SLOT_TAKEN</code></p></div>
+                <div class="fix-row"><p class="q">拔網路收不到 FIN，TCP 不會馬上察覺</p><p class="a">應用層心跳：每 4 秒 ping，3 秒沒回就判定斷線</p></div>
+                <div class="fix-row"><p class="q">Server 恢復時，大家同時重連</p><p class="a">有上限的指數退避 1→2→4→5 秒，token 免重新登入</p></div>
+            </div>
+
+            <p class="seq-h rise" style="transition-delay:.5s">一次訂位的流程（兩人搶同一張桌）</p>
+            <div class="seq rise" style="transition-delay:.55s">
+                <span class="chip" style="--c:var(--blue)">B 送 reserve</span><span class="arr">→</span>
+                <span class="chip" style="--c:var(--ink)">Server 上鎖・檢查・寫檔</span><span class="arr">→</span>
+                <span class="chip" style="--c:var(--green)">回 ok 給 B</span><span class="arr">→</span>
+                <span class="chip" style="--c:var(--yellow)">推播 state 給所有人</span><span class="arr">→</span>
+                <span class="chip" style="--c:var(--red)">A 晚到：SLOT_TAKEN</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 5 — Demo 五步驟（2:45–5:00，約 2 分 15 秒，每步只講一句重點）
+         講稿：陳鴻展講，每步只講一句重點，完整版見 docs/demo-guide.html。
          設備：電腦 A 接大銀幕，跑 Server，開監控台（admin）和網頁（user2 陳小美）；
-               電腦 B 放在業師面前，開網頁登入 user（王小明），組員在旁邊操作。
-         1 啟動與連入：「大銀幕這台電腦 A 是 Server，業師面前那台電腦 B 是另一個使用者，兩台透過網路連線。」
-           電腦 B 打開監控台上顯示的網址並登入，指著線上 Client 多一條、日誌出現電腦 B 的 IP。
-         2 線上訂位：「兩個人同時想訂最後一張桌會怎樣？」電腦 A 的網頁事先選好今天 20:00 的 C 桌（先不要送出）。
-           電腦 B 點同一格送出 → 大銀幕監控台的「今日桌況」C 桌 20:00 同一秒變成王小明並閃一下，日誌出現 reserve 和推播。
-           切到電腦 A 的網頁按送出 → 跳出「此桌位在該時段已被預約」。Server 一次只處理一個請求，同一張桌只會有一個人訂到。
-         3 開團＋聊天：電腦 B 在「我的預約」按「開團」，用剛訂的桌開 2 人團；電腦 A 在揪團大廳加入，兩邊同時跳出滿團通知，
-           接著兩台互傳訊息。聊天只推給同團成員。
-         4 借桌遊＋排隊：電腦 B 在桌遊清單借走「阿瓦隆」，電腦 A 的卡片馬上變「使用中」；A 按「排隊」，
-           B 按「歸還」，Server 自動借給排隊的 A，A 跳出「輪到你了」。每一盒同時只借給一個人。
-         5 斷線重連：電腦 A 切回監控台、關掉 Wi-Fi，等組員說電腦 B 變紅燈（約 10 秒）再打開；
-           電腦 B 自動重連、免重新登入，監控台日誌出現電腦 B 重新連線。
-           要講的：重連用有上限的指數退避，等待 1、2、4 秒一路加倍，上限 5 秒，Server 剛恢復時不會被同時狂連塞爆。
-           備案：電腦 A 按 Ctrl+C 再執行 python server.py（監控台和兩台的網頁都會斷線再自動連回）。
+               電腦 B 放在評審面前，開網頁登入 user（王小明）。
+         1 啟動與連入：「大銀幕這台電腦 A 是 Server，評審面前的電腦 B 是 Client。」電腦 B 登入，監控台日誌出現 B 的 IP。
+         2 線上訂位：電腦 B 送出 C 桌 20:00 → 大銀幕桌況同一秒變色；電腦 A 再送出同一格 → 跳出「此桌位在該時段已被預約」。
+         3 開團＋聊天（新）：B 用這筆預約開 2 人團，A 加入（按「確定」）→ 兩台跳出滿團，互傳一句訊息，只推給同團成員。
+         4 借桌遊＋排隊（新）：B 借阿瓦隆 → A 看到使用中、按排隊 → B 歸還 → Server 自動借給 A。
+         5 斷線重連（改良）：電腦 A 關 Wi-Fi，電腦 B 變紅燈，打開後自動連回、免重新登入。
+           備案：電腦 A 按 Ctrl+C 再執行 python server.py。
          完整準備清單與備案見 docs/demo-guide.html。
          =========================================== -->
     <section class="slide" aria-label="Demo 五步驟">
         <div class="board board-demo">
-            <p class="eyebrow rise" style="transition-delay:.05s">Demo 教學</p>
-            <h2 class="heading rise" style="transition-delay:.12s">現場 Demo：5 步，約 4 分鐘</h2>
-            <p class="hint pop" style="transition-delay:1.1s">電腦 A 投影＋Server · 電腦 B 給業師</p>
+            <p class="eyebrow rise" style="transition-delay:.05s">現場操作 Live Demo</p>
+            <h2 class="heading rise" style="transition-delay:.12s">Demo 5 步・約 2 分鐘</h2>
+            <p class="hint pop" style="transition-delay:1.1s">電腦 A：Server＋投影 · 電腦 B：Client 給評審</p>
 
             <div class="path rise" style="transition-delay:.2s"></div>
             <div class="steps">
                 <div class="step">
                     <div class="token drop" style="--c:var(--red); transition-delay:.25s">1</div>
                     <div class="step-card rise" style="--c:var(--red); transition-delay:.45s">
-                        <p class="time">0:30 – 1:10</p>
+                        <p class="time">2:45 – 3:05</p>
                         <p class="name">啟動與連入</p>
                         <p class="lbl">怎麼做</p>
-                        <p class="do">電腦 A 執行<br><code>python server.py</code><br>B 開網址並登入</p>
+                        <p class="do">電腦 B 開網址<br>並登入</p>
                         <p class="lbl">會看到</p>
                         <p class="see">監控台日誌<br>出現 B 的 IP</p>
                     </div>
@@ -559,10 +694,10 @@ body.editing [contenteditable="true"]:focus { outline-color: var(--blue); }
                     <div class="token drop" style="--c:var(--yellow); --tc:var(--ink); transition-delay:.35s">2</div>
                     <div class="step-card rise" style="--c:var(--yellow); --ct:var(--yellow-text); transition-delay:.55s">
                         <span class="sticker">★ 重點</span>
-                        <p class="time">1:10 – 2:00</p>
+                        <p class="time">3:05 – 3:40</p>
                         <p class="name">線上訂位</p>
                         <p class="lbl">怎麼做</p>
-                        <p class="do">B 訂今天 20:00<br>最後一張 C 桌<br>A 再訂同一桌</p>
+                        <p class="do">B 訂最後一張 C 桌<br>A 再訂同一桌</p>
                         <p class="lbl">會看到</p>
                         <p class="see">大銀幕同一秒變色<br>A 被擋：已被預約</p>
                     </div>
@@ -570,10 +705,10 @@ body.editing [contenteditable="true"]:focus { outline-color: var(--blue); }
                 <div class="step">
                     <div class="token drop" style="--c:var(--blue); transition-delay:.45s">3</div>
                     <div class="step-card rise" style="--c:var(--blue); transition-delay:.65s">
-                        <p class="time">2:00 – 2:50</p>
-                        <p class="name">開團＋聊天</p>
+                        <p class="time">3:40 – 4:10</p>
+                        <p class="name">揪團聊天<span class="tag-new">新</span></p>
                         <p class="lbl">怎麼做</p>
-                        <p class="do">B 用這筆預約開團<br>A 加入並聊天</p>
+                        <p class="do">B 用預約開團<br>A 加入並聊天</p>
                         <p class="lbl">會看到</p>
                         <p class="see">兩台跳出「滿團」<br>訊息即時互傳</p>
                     </div>
@@ -581,8 +716,8 @@ body.editing [contenteditable="true"]:focus { outline-color: var(--blue); }
                 <div class="step">
                     <div class="token drop" style="--c:var(--green); transition-delay:.55s">4</div>
                     <div class="step-card rise" style="--c:var(--green); transition-delay:.75s">
-                        <p class="time">2:50 – 3:35</p>
-                        <p class="name">借桌遊＋排隊</p>
+                        <p class="time">4:10 – 4:35</p>
+                        <p class="name">借桌遊<span class="tag-new">新</span></p>
                         <p class="lbl">怎麼做</p>
                         <p class="do">B 借走阿瓦隆<br>A 排隊、B 歸還</p>
                         <p class="lbl">會看到</p>
@@ -592,10 +727,10 @@ body.editing [contenteditable="true"]:focus { outline-color: var(--blue); }
                 <div class="step">
                     <div class="token drop" style="--c:var(--red); transition-delay:.65s">5</div>
                     <div class="step-card rise" style="--c:var(--red); transition-delay:.85s">
-                        <p class="time">3:35 – 4:15</p>
-                        <p class="name">斷線重連</p>
+                        <p class="time">4:35 – 5:00</p>
+                        <p class="name">斷線重連<span class="tag-new up">改良</span></p>
                         <p class="lbl">怎麼做</p>
-                        <p class="do">電腦 A 關掉 Wi-Fi<br>約 10 秒再打開</p>
+                        <p class="do">電腦 A 關 Wi-Fi<br>再打開</p>
                         <p class="lbl">會看到</p>
                         <p class="see">電腦 B 變紅燈<br>自動重連、免登入</p>
                     </div>
@@ -608,7 +743,7 @@ body.editing [contenteditable="true"]:focus { outline-color: var(--blue); }
 </div>
 
 <!-- 頁碼（在投影片外面，不會被印出來） -->
-<div class="deck-controls" id="slideCounter" aria-live="polite">1 / 3</div>
+<div class="deck-controls" id="slideCounter" aria-live="polite">1 / 5</div>
 
 <script>
 /* ===========================================
@@ -727,7 +862,7 @@ class SlidePresentation {
 class InlineEditor {
     constructor() {
         this.isActive = false;
-        this.storeKey = 'quanquan-final-demo-slides-v1';
+        this.storeKey = 'quanquan-final-demo-slides-v2';
         this.toggle = document.getElementById('editToggle');
         this.restore();
     }

@@ -257,18 +257,17 @@ footer a { color: var(--blue); }
     <header>
         <p class="eyebrow">資訊網路 Final Project · 第 9 組 · 圈圈桌遊店</p>
         <h1>期末 Demo 操作手冊</h1>
-        <p class="lead">5 分鐘版，對應企畫書第七章的 Demo 流程。電腦 A 接大銀幕並跑 Server，電腦 B 放在業師面前當另一個使用者。</p>
+        <p class="lead">5 分鐘版，照期末公告的順序：專案介紹 → TCP/IP 五層 → 核心網路技術 → Live Demo。電腦 A 接大銀幕並跑 Server，電腦 B 放在評審面前當 Client。</p>
         <div class="track">
-            <div class="stop"><span class="token sm" style="--c:var(--red)">1</span><span>啟動與連入</span></div>
-            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--yellow); --tc:var(--ink)">2</span><span>線上訂位</span></div>
-            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--blue)">3</span><span>開團聊天</span></div>
-            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--green)">4</span><span>借桌遊排隊</span></div>
-            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--red)">5</span><span>斷網重連</span></div>
+            <div class="stop"><span class="token sm" style="--c:var(--red)">1</span><span>專案介紹</span></div>
+            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--yellow); --tc:var(--ink)">2</span><span>TCP/IP 五層</span></div>
+            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--blue)">3</span><span>核心技術</span></div>
+            <div class="stop"><div class="dash"></div><span class="token sm" style="--c:var(--green)">4</span><span>Demo 5 步</span></div>
         </div>
         <nav class="toc">
             <a href="#roles">👥 設備與分工</a>
             <a href="#prep">🧰 事前準備</a>
-            <a href="#script">⏱ Demo 腳本</a>
+            <a href="#script">⏱ 報告與 Demo 腳本</a>
             <a href="#trouble">🛟 出狀況怎麼辦</a>
             <a href="#qa">❓ QA</a>
         </nav>
@@ -277,31 +276,32 @@ footer a { color: var(--blue); }
     <!-- =========== 一、角色分工 =========== -->
     <section id="roles">
         <h2><span class="token" style="--c:var(--red)">1</span>設備與分工（2 台電腦，4 人）</h2>
-        <p class="why">💡 <span>大銀幕只能投一台，所以投影<strong>跑 Server 的電腦 A</strong>：台下看監控台上的每個封包和即時桌況。<strong>電腦 B 放在業師面前</strong>，是透過熱點連進來的另一個使用者，業師直接看到訂位、推播、聊天、借還桌遊和斷線重連。兩台之間的每個畫面，都是真的跨電腦資料交換。</span></p>
+        <p class="why">📅 <span><strong>12/24（四）第一場次，第 9 組排第 2 個上台：09:17:30–09:25:00</strong>。每組 7 分 30 秒：報告＋Live Demo 5 分鐘、QA 2 分鐘、換組 30 秒。<strong>全員 09:10 前到教室</strong>，全程參與並在當天完成互評（評分同場次其他 7 組）。前一組提早結束我們會提前上場，所以設備要在 09:10 前全部開好。</span></p>
+        <p class="why">💡 <span>公告要求<strong>現場執行系統、不接受預錄影片</strong>，可以用兩台電腦分別展示 Client 和 Server。大銀幕投<strong>跑 Server 的電腦 A</strong>：台下看監控台上的每個封包和即時桌況。<strong>電腦 B 放在評審面前</strong>，是透過熱點連進來的 Client，評審直接看到訂位、推播、聊天、借還桌遊和斷線重連。</span></p>
         <div class="roles">
             <div class="card role" style="--c:var(--yellow)">
-                <p class="who">🎤 蔣適桓<small>主講・前半</small></p>
+                <p class="who">🎤 蔣適桓<small>主講・簡報</small></p>
                 <p class="dev">站在投影旁，拿麥克風</p>
-                <p class="acc">簡報 → ① 啟動與連入 → ② 線上訂位</p>
-                <p class="job">講完第 2 步交棒給陳鴻展；陳鴻展在講的時候幫忙看時間。QA 回答架構、Port、同時訂位、TCP／WebSocket。</p>
+                <p class="acc">專案介紹 → TCP/IP 五層 → 核心網路技術（0:00–2:45）</p>
+                <p class="job">講完核心技術交棒給陳鴻展；陳鴻展講 Demo 時幫忙看時間。QA 回答五層、TCP／UDP、WebSocket、自訂協定、同時訂位。</p>
             </div>
             <div class="card role" style="--c:var(--green)">
-                <p class="who">🎤 陳鴻展<small>主講・後半</small></p>
+                <p class="who">🎤 陳鴻展<small>主講・Live Demo</small></p>
                 <p class="dev">站在投影旁</p>
-                <p class="acc">③ 開團＋聊天 → ④ 借桌遊＋排隊 → ⑤ 斷線重連 → 結尾</p>
-                <p class="job">蔣適桓在講的時候幫忙看時間。QA 回答揪團聊天、桌遊借用、斷線重連與指數退避、還沒做的。</p>
+                <p class="acc">Demo ①–⑤ → 結尾（2:45–5:00）</p>
+                <p class="job">蔣適桓講簡報時幫忙看時間。QA 回答揪團聊天、桌遊借用、斷線重連與心跳、相較作業一的改進、還沒做的。</p>
             </div>
             <div class="card role" style="--c:var(--red)">
                 <p class="who">💻 王丞修<small>電腦 A・接大銀幕</small></p>
                 <p class="dev">坐電腦 A，跑 Server</p>
                 <p class="acc">監控台 <code>admin</code>／網頁 <code>user2</code>（陳小美）</p>
-                <p class="job">換簡報頁、<code>Alt</code>+<code>Tab</code> 切視窗；② 再訂同一張桌、③ 加入揪團並打字、④ 排隊、⑤ 關／開 Wi-Fi。出狀況時切備案（PDF、錄影）。</p>
+                <p class="job">換簡報頁、<code>Alt</code>+<code>Tab</code> 切視窗；② 再訂同一張桌、③ 加入揪團並打字、④ 排隊、⑤ 關／開 Wi-Fi。出狀況時改用備案（簡報 PDF、<code>Ctrl+C</code> 重開 Server）。</p>
             </div>
             <div class="card role" style="--c:var(--blue)">
-                <p class="who">💻 謝亞倫<small>電腦 B・業師面前</small></p>
-                <p class="dev">坐在業師旁邊操作</p>
+                <p class="who">💻 謝亞倫<small>電腦 B・評審面前</small></p>
+                <p class="dev">坐在評審旁邊操作</p>
                 <p class="acc">網頁 <code>user</code>（王小明）</p>
-                <p class="job">① 開網址並登入、② 訂位（請業師按送出）、③ 開團並回訊息、④ 借用再歸還、⑤ 變紅時喊「紅燈了」，連回來時喊「連回來了」。</p>
+                <p class="job">① 開網址並登入、② 訂位（可以請評審按送出）、③ 開團並回訊息、④ 借用再歸還、⑤ 變紅時喊「紅燈了」，連回來時喊「連回來了」。</p>
             </div>
         </div>
         <p class="note">密碼都和帳號相同。這次 Demo 不用手機；手機只用來開熱點。</p>
@@ -337,17 +337,22 @@ footer a { color: var(--blue); }
                 <span class="sub">手機熱點常被 Windows 當成公用網路；沒勾的話電腦 B 連不進來。</span>
             </span></label></li>
             <li><label><input type="checkbox"><span class="t">
-                <b>用兩台電腦完整跑過一次</b>，順便錄一段影片當備案
+                <b>投影與麥克風</b>：確認電腦 A 的 HDMI／轉接頭、投影要用「延伸」還是「同步」、麥克風誰拿
+                <span class="sub">組別很多，教室設備只能在 09:10 前測試。</span>
+            </span></label></li>
+            <li><label><input type="checkbox"><span class="t">
+                <b>用兩台電腦完整跑過一次並計時</b>：簡報 2:45、Demo 2:15，總共不超過 5 分鐘
+                <span class="sub">公告不接受預錄的 Demo 影片，備案只能是現場改用其他操作方式（見「出狀況怎麼辦」）。</span>
                 <span class="sub">第 5 步也要試：電腦 A 關 Wi-Fi 再打開後，用 <code>ipconfig</code> 確認 IP 沒變。</span>
             </span></label></li>
         </ul>
         <button class="reset-checks" id="resetChecks">清除勾選</button>
 
-        <h3>⏰ 上台前 10 分鐘</h3>
+        <h3>⏰ 當天 09:10 前（我們是第一場次第 2 組）</h3>
         <p class="who-tag">💻 電腦 A（接大銀幕）・王丞修</p>
         <div class="cmd">cd server
 python server.py --reset<button class="copy">複製</button></div>
-        <p class="cmd-cap">--reset 會回到預設資料：今天 20:00 只剩 C 桌（最後一張桌），所有桌遊都在店內。終端機會印出「其他電腦 / 手機請連：http://<strong>IP</strong>:8000」，熱點網段的那個就是電腦 B 要輸入的網址。</p>
+        <p class="cmd-cap">--reset 會回到預設資料：今天 20:00 只剩 C 桌（最後一張桌），所有桌遊都在店內。終端機會印出「其他電腦 / 手機請連：http://<strong>IP</strong>:8000」，熱點網段的那個就是電腦 B 要輸入的網址。第 1 組報告時 Server 保持開著，不要再動電腦。</p>
         <ol class="steps">
             <li>瀏覽器打開 <code>http://127.0.0.1:8000/monitor.html</code>，用 <code>admin</code> / <code>admin</code> 登入。
                 <ul>
@@ -364,71 +369,92 @@ python server.py --reset<button class="copy">複製</button></div>
             <li>打開簡報 <code>docs/final-demo-slides.html</code>，停在第 1 頁。簡報、監控台、網頁三個視窗用 <code>Alt</code> + <code>Tab</code> 切換。</li>
         </ol>
 
-        <p class="who-tag">💻 電腦 B（業師面前）・謝亞倫</p>
+        <p class="who-tag">💻 電腦 B（評審面前）・謝亞倫</p>
         <ol class="steps">
             <li>連上同一個熱點，瀏覽器先開一次 <code>http://電腦A的IP:8000</code>，左下角是綠色「● 已連線 電腦A的IP:8765」就代表連得到，然後把分頁關掉。
                 <ul>
-                    <li>第 1 步再現場輸入網址、登入，業師就能看到整個連線過程。</li>
+                    <li>Demo 第 1 步再現場輸入網址、登入，評審就能看到整個連線過程。</li>
                 </ul>
             </li>
-            <li>謝亞倫坐在業師旁邊，先跟業師說「這台是另一個使用者，等一下訂位可以請您按送出」。</li>
+            <li>上台時謝亞倫坐在評審旁邊，先說「這台是另一台 Client，等一下訂位可以請您按送出」。</li>
         </ol>
 
         <p class="who-tag">🎤 主講・蔣適桓、陳鴻展</p>
         <ol class="steps">
-            <li>各自把自己那幾步的「要講的」念熟。蔣適桓講簡報～第 2 步，陳鴻展講第 3 步～結尾。</li>
-            <li>對好交棒那一句：蔣適桓講完第 2 步說「接下來由陳鴻展介紹揪團和借桌遊」。</li>
-            <li>手機開好計時器：第 2 步結束約 2:00，第 4 步結束約 3:35，超過就跳過「畫面上會看到」的細節。</li>
+            <li>各自把自己那段的講稿念熟。蔣適桓講簡報第 1–4 頁（0:00–2:45），陳鴻展講 Demo 和結尾（2:45–5:00）。</li>
+            <li>對好交棒那一句：蔣適桓講完核心技術說「接下來由陳鴻展現場 Demo」。</li>
+            <li>手機開好計時器：五層講完約 1:30、核心技術講完約 2:45、第 2 步結束約 3:40。超過就跳過「畫面上會看到」的細節，直接做下一步。</li>
         </ol>
     </section>
 
-    <!-- =========== 三、Demo 腳本 =========== -->
+    <!-- =========== 三、報告與 Demo 腳本 =========== -->
     <section id="script">
-        <h2><span class="token" style="--c:var(--blue)">3</span>Demo 腳本（約 4 分 30 秒）</h2>
-        <p class="note" style="margin:-8px 0 22px">大銀幕全程是<strong>電腦 A</strong>（王丞修）：簡報 → 監控台 → 網頁，用 <code>Alt</code> + <code>Tab</code> 切換。<strong>電腦 B</strong>（謝亞倫）的畫面給業師直接看。前半由 蔣適桓 講，第 3 步起換 陳鴻展。</p>
+        <h2><span class="token" style="--c:var(--blue)">3</span>報告與 Demo 腳本（5 分鐘）</h2>
+        <p class="note" style="margin:-8px 0 22px">大銀幕全程是<strong>電腦 A</strong>（王丞修）：簡報 → 監控台 → 網頁，用 <code>Alt</code> + <code>Tab</code> 切換。<strong>電腦 B</strong>（謝亞倫）的畫面給評審直接看。簡報由 蔣適桓 講，Demo 起換 陳鴻展。時間分配照公告建議微調：介紹 0:30、五層 1:00、核心技術 1:15、Demo 2:15。</p>
         <div class="timeline">
 
             <div class="step minor">
                 <div class="rail"><span class="token" style="--c:var(--ink-soft)">▶</span><span class="time">0:00<br>0:30</span></div>
                 <div class="card" style="--c:var(--board-edge)">
-                    <h4>簡報</h4>
-                    <p class="crew"><span class="mic">🎤 蔣適桓</span><span>💻 A 王丞修：換頁，講完切到監控台</span><span>💻 B 謝亞倫：跟業師打招呼</span></p>
+                    <h4>專案介紹（簡報第 1–2 頁）</h4>
+                    <p class="crew"><span class="mic">🎤 蔣適桓</span><span>💻 A 王丞修：開簡報、換頁</span><span>💻 B 謝亞倫：跟評審打招呼</span></p>
                     <p class="lbl" style="--ct:var(--ink-soft)">怎麼做</p>
-                    <p>電腦 A 打開 <code>final-demo-slides.html</code>，講第 1–2 頁（按 F 全螢幕、← → 換頁），講完切到監控台。</p>
-                    <p class="lbl" style="--ct:var(--ink-soft)">講稿・第 1 頁（約 10 秒）</p>
-                    <p class="say">大家好，我們是第 9 組，題目是「圈圈桌遊店訂位與揪團系統」。我們用 Socket 讓訂位、揪團、借桌遊，都能即時同步給每一個使用者。</p>
+                    <p>電腦 A 打開 <code>final-demo-slides.html</code>，按 F 全螢幕、← → 換頁。</p>
+                    <p class="lbl" style="--ct:var(--ink-soft)">講稿・第 1 頁（約 5 秒）</p>
+                    <p class="say">大家好，我們是第 9 組，題目是「圈圈桌遊店訂位與揪團系統」。今天依序講：專案介紹、TCP/IP 五層、我們著重的網路技術，最後現場 Demo。</p>
                     <p class="lbl" style="--ct:var(--ink-soft)">講稿・第 2 頁（約 25 秒）</p>
-                    <p class="say">架構很簡單：一台 Python Server，三種 Client。網頁和投影的監控台走 WebSocket，命令列 Client 走純 TCP，三種 Client 講同一套 JSON 協定。Server 一次只處理一個請求，兩個人同時訂同一張桌，只有封包先到的會成功，結果再主動推播給所有人。右邊是主要功能：線上訂位、揪團聊天、借桌遊，還有投影用的監控台；標「新」的是作業一之後加的。接下來直接用 Demo 一個一個給大家看。</p>
+                    <p class="say">桌遊店只有 A、B、C 三張桌，每一盒桌遊也只有一份，很多人會同時搶同一個有限資源。所以我們把資料全部放在一台 Python Server：<strong>Server 是唯一的裁判</strong>，負責驗證身分、判斷衝突、存檔，再主動推播給大家；<strong>Client 只負責送出請求、顯示結果</strong>。網頁和投影的監控台走 WebSocket，命令列 Client 走純 TCP，三種 Client 講同一套 JSON 協定。右邊是主要功能，標「新」的是作業一之後加的。</p>
+                </div>
+            </div>
+
+            <div class="step minor">
+                <div class="rail"><span class="token" style="--c:var(--ink-soft)">▶</span><span class="time">0:30<br>1:30</span></div>
+                <div class="card" style="--c:var(--board-edge)">
+                    <h4>TCP/IP 五層（簡報第 3 頁）</h4>
+                    <p class="crew"><span class="mic">🎤 蔣適桓</span><span>💻 A 王丞修：停在第 3 頁</span></p>
+                    <p class="lbl" style="--ct:var(--ink-soft)">講稿（約 1 分鐘，由上往下指著每一層）</p>
+                    <p class="say">用一次訂位來看資料怎麼走：王小明在電腦 B 按「送出預約」。<strong>應用層</strong>是我們自己寫的：把請求包成 JSON，action 是 reserve，放進 WebSocket 訊框；Server 用同一個 id 回覆成功或 SLOT_TAKEN。<strong>傳輸層</strong>用 TCP：作業系統配一個臨時 Port 當來源，目的是 Server 的 8765，TCP 保證不掉、不亂序。<strong>網路層</strong>是 IP：來源是電腦 B 的 IP、目的是電腦 A 的 IP，兩台在同一個熱點網段，不用經過外面的路由器。<strong>資料連結層</strong>是 Wi-Fi 訊框：用 ARP 查到電腦 A 的 MAC 位址，由手機熱點轉送。<strong>實體層</strong>就是 2.4 或 5 GHz 的無線電波。電腦 B 由上往下一層層包起來，電腦 A 收到後由下往上拆開，最後交給 Server 程式。下面三層交給作業系統和網卡，我們的程式碼集中在上面兩層。</p>
+                </div>
+            </div>
+
+            <div class="step minor">
+                <div class="rail"><span class="token" style="--c:var(--ink-soft)">▶</span><span class="time">1:30<br>2:45</span></div>
+                <div class="card" style="--c:var(--board-edge)">
+                    <h4>核心網路技術（簡報第 4 頁）</h4>
+                    <p class="crew"><span class="mic">🎤 蔣適桓</span><span>💻 A 王丞修：講完切到監控台</span></p>
+                    <p class="lbl" style="--ct:var(--ink-soft)">講稿（約 1 分 15 秒）</p>
+                    <p class="say">我們最著重<strong>應用層和傳輸層</strong>。傳輸層選 TCP 不選 UDP：訂位和借桌遊一筆都不能掉、不能亂序，TCP 已經保證可靠有序，不用自己做重傳。應用層用 WebSocket 長連線：一般 HTTP 只能 Client 問了 Server 才答，長連線讓 Server 能主動推播桌況和聊天。上面跑我們自訂的 JSON 協定：每個請求帶 id，回應帶回同一個 id 配對；推播用 type event 區分。</p>
+                    <p class="say">實作時遇到四個問題。第一，TCP 是位元組串流、沒有訊息邊界，所以命令列 Client 每則 JSON 用換行結尾，WebSocket 本身就有訊框。第二，兩個人同時訂同一桌，Server 用 asyncio.Lock 依到達順序一次處理一個，後到的收到 SLOT_TAKEN。第三，拔網路時收不到 FIN，TCP 不會馬上發現斷線，所以我們在應用層加心跳：每 4 秒 ping，3 秒沒回就判定斷線。第四，Server 恢復時大家同時重連會塞爆，所以用<strong>有上限的指數退避</strong>：1、2、4 秒一路加倍，上限 5 秒，再用 token 恢復登入。下面就是一次訂位的流程，接下來由陳鴻展現場 Demo。</p>
                 </div>
             </div>
 
             <div class="step">
-                <div class="rail"><span class="token" style="--c:var(--red)">1</span><span class="time">0:30<br>1:10</span></div>
+                <div class="rail"><span class="token" style="--c:var(--red)">1</span><span class="time">2:45<br>3:05</span></div>
                 <div class="card" style="--c:var(--red)">
                     <h4>啟動與連入</h4>
-                    <p class="crew"><span class="mic">🎤 蔣適桓</span><span>💻 A 王丞修：停在監控台</span><span>💻 B 謝亞倫：開網址並登入</span></p>
+                    <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：停在監控台</span><span>💻 B 謝亞倫：開網址並登入</span></p>
                     <p class="lbl">怎麼做</p>
                     <p>電腦 A 切到監控台：IP、Port 表、線上 Client、即時日誌。謝亞倫在電腦 B 照監控台上顯示的網址（<code>http://電腦A的IP:8000</code>）打開網頁，登入 <code>user</code> / <code>user</code>（王小明）。</p>
                     <p class="lbl">要講的</p>
-                    <p class="say">大銀幕這台電腦 A 是 Server，業師面前那台電腦 B 是另一個使用者，兩台透過網路連線。Server 同時開 HTTP 8000、WebSocket 8765、TCP 9000。電腦 B 先用 HTTP 下載網頁，再開一條 WebSocket 長連線；命令列 Client 則走 TCP。每一個連線、請求都即時寫在右邊的日誌。</p>
+                    <p class="say">大銀幕這台電腦 A 是 Server，評審面前的電腦 B 是 Client，兩台透過手機熱點連線。電腦 B 一連進來，右邊日誌就出現它的 IP 和 Port，每個請求和推播都會即時寫在這裡。</p>
                     <p class="lbl">畫面上會看到</p>
                     <ul class="see">
                         <li>日誌每行前面有毫秒時間與類別：<code>[WEB]</code> 下載網頁、<code>[WS]</code>／<code>[TCP]</code> Client 封包、<code>[ALL]</code> 推播給所有人、<code>[LFG]</code> 揪團、<code>[GAME]</code> 借桌遊、<code>[CHAT]</code>…</li>
                         <li>「線上 Client」本來只有電腦 A 自己的監控台和網頁；電腦 B 連入後日誌出現它的 IP：<code>[WEB]</code> → <code>++</code> WebSocket 連線建立 → <code>login</code>，清單多一條。</li>
-                        <li>電腦 B 左下角綠燈「● 已連線 電腦A的IP:8765」（業師看得到）。</li>
+                        <li>電腦 B 左下角綠燈「● 已連線 電腦A的IP:8765」（評審看得到）。</li>
                     </ul>
                 </div>
             </div>
 
             <div class="step">
-                <div class="rail"><span class="token" style="--c:var(--yellow); --tc:var(--ink)">2</span><span class="time">1:10<br>2:00</span></div>
+                <div class="rail"><span class="token" style="--c:var(--yellow); --tc:var(--ink)">2</span><span class="time">3:05<br>3:40</span></div>
                 <div class="card" style="--c:var(--yellow); --ct:var(--yellow-text)">
                     <h4>線上訂位 <span class="sticker">★ 重點</span></h4>
-                    <p class="crew"><span class="mic">🎤 蔣適桓</span><span>💻 A 王丞修：看到變色後再訂同一桌</span><span>💻 B 謝亞倫：請業師按送出</span></p>
+                    <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：看到變色後再訂同一桌</span><span>💻 B 謝亞倫：請評審按送出</span></p>
                     <p class="lbl">怎麼做</p>
-                    <p>大銀幕停在監控台的「② 今日桌況」。電腦 A 的網頁（陳小美）事前已選好<strong>今天 20:00 C 桌</strong>、還沒送出。電腦 B 點「智慧預約」，在桌況表點今天 20:00 C 桌的「空桌」→ 按「確認鎖定座位」（可以請業師按）。接著電腦 A 用 <code>Alt</code> + <code>Tab</code> 切到網頁視窗，也按「確認鎖定座位」。</p>
+                    <p>大銀幕停在監控台的「② 今日桌況」。電腦 A 的網頁（陳小美）事前已選好<strong>今天 20:00 C 桌</strong>、還沒送出。電腦 B 點「智慧預約」，在桌況表點今天 20:00 C 桌的「空桌」→ 按「確認鎖定座位」（可以請評審按）。接著電腦 A 用 <code>Alt</code> + <code>Tab</code> 切到網頁視窗，也按「確認鎖定座位」。</p>
                     <p class="lbl">要講的</p>
-                    <p class="say">今天 20:00 只剩最後一張 C 桌，陳小美和業師都想訂。業師先送出，Server 寫入後<strong>主動推播</strong>給所有人，大銀幕的桌況同一秒變色，不用重新整理。陳小美晚一步送出，Server 一次只處理一個請求，發現這格已經有人，就回「已被預約」，所以同一張桌不會被兩個人訂到。接下來由陳鴻展介紹揪團和借桌遊。</p>
+                    <p class="say">今天 20:00 只剩最後一張 C 桌。電腦 B 先送出，Server 寫入後<strong>主動推播</strong>，大銀幕的桌況同一秒變色。陳小美晚一步送出，Server 依到達順序處理，回「已被預約」，同一張桌不會被兩個人訂到。</p>
                     <p class="lbl">畫面上會看到</p>
                     <ul class="see">
                         <li>電腦 B：「✅ 預約成功！今天 20:00 C 桌…」，桌況表那格變「我的預約」，下面「我的預約」多一筆。</li>
@@ -439,31 +465,31 @@ python server.py --reset<button class="copy">複製</button></div>
             </div>
 
             <div class="step">
-                <div class="rail"><span class="token" style="--c:var(--blue)">3</span><span class="time">2:00<br>2:50</span></div>
+                <div class="rail"><span class="token" style="--c:var(--blue)">3</span><span class="time">3:40<br>4:10</span></div>
                 <div class="card" style="--c:var(--blue)">
-                    <h4>開團＋聊天</h4>
+                    <h4>揪團＋聊天（新）</h4>
                     <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：加入揪團、打字</span><span>💻 B 謝亞倫：開團、回訊息</span></p>
                     <p class="lbl">怎麼做</p>
-                    <p>電腦 B 在「我的預約」剛訂的那筆按「👥 開團」，遊戲填「阿瓦隆」、人數選 <strong>2</strong> → 發起（會自動綁定這張桌）。電腦 A 的網頁（陳小美）點「線上揪團大廳」，找<strong>「20:00 · C 桌、主揪王小明」</strong>那團（大廳裡還有另一團阿瓦隆，別按錯），按「立即加入 (+1)」→ 跳出確認視窗按<strong>「確定」</strong>→ 自動開聊天室。兩台互傳訊息。</p>
+                    <p>電腦 B 在「我的預約」剛訂的那筆按「👥 開團」，遊戲填「阿瓦隆」、人數選 <strong>2</strong> → 發起（會自動綁定這張桌）。電腦 A 的網頁（陳小美）點「線上揪團大廳」，找<strong>「20:00 · C 桌、主揪王小明」</strong>那團（大廳裡還有另一團阿瓦隆，別按錯），按「立即加入 (+1)」→ 跳出確認視窗按<strong>「確定」</strong>→ 自動開聊天室。兩台各傳一句訊息。</p>
                     <p class="lbl">要講的</p>
-                    <p class="say">陳小美加入後團就滿了，Server 主動推播通知給兩台。聊天訊息只推給同團成員。（可以切回監控台指日誌的 <code>[LFG]</code>、<code>[CHAT]</code> 紀錄）</p>
+                    <p class="say">接下來是作業一之後新增的功能：用剛訂的桌開團，陳小美加入後滿團，Server 推播通知兩台；聊天訊息只推給同團成員。</p>
                     <p class="lbl">畫面上會看到</p>
                     <ul class="see">
                         <li>兩台同時跳出「滿團了！」通知，揪團卡片顯示「目前人數 2/2」與「滿團」。</li>
-                        <li>大銀幕上打的訊息即時出現在業師面前的電腦 B；電腦 B 回的訊息也即時出現在大銀幕。</li>
+                        <li>大銀幕上打的訊息即時出現在評審面前的電腦 B；電腦 B 回的訊息也即時出現在大銀幕。</li>
                     </ul>
                 </div>
             </div>
 
             <div class="step">
-                <div class="rail"><span class="token" style="--c:var(--green)">4</span><span class="time">2:50<br>3:35</span></div>
+                <div class="rail"><span class="token" style="--c:var(--green)">4</span><span class="time">4:10<br>4:35</span></div>
                 <div class="card" style="--c:var(--green)">
-                    <h4>借桌遊＋排隊</h4>
+                    <h4>借桌遊＋排隊（新）</h4>
                     <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：按排隊</span><span>💻 B 謝亞倫：借用 → 歸還</span></p>
                     <p class="lbl">怎麼做</p>
                     <p>兩台先按聊天視窗右上的 <strong>✕</strong> 關掉聊天室（不然會擋住阿瓦隆卡片的按鈕）。電腦 A 的網頁視窗（陳小美）點上方「桌遊清單」，停在<strong>阿瓦隆</strong>那張卡片。電腦 B 也開「桌遊清單」，按阿瓦隆的「借用」。大銀幕上的卡片變「使用中」後，電腦 A 按「排隊」；接著電腦 B 按「歸還」。</p>
                     <p class="lbl">要講的</p>
-                    <p class="say">桌遊清單和每一盒的狀態都存在 Server。電腦 B 一借走，大銀幕上的卡片同一秒變成「使用中」；陳小美按排隊，等電腦 B 歸還時，Server 自動把這盒借給排隊的下一位，並推播通知。</p>
+                    <p class="say">桌遊庫存也改由 Server 管理：電腦 B 借走，大銀幕同一秒變「使用中」；陳小美排隊，電腦 B 歸還時 Server 自動借給她並推播通知。</p>
                     <p class="lbl">畫面上會看到</p>
                     <ul class="see">
                         <li>電腦 B：「✅ 已借出《阿瓦隆 (Avalon)》#01」，上方「我的借用」出現這盒。</li>
@@ -475,32 +501,20 @@ python server.py --reset<button class="copy">複製</button></div>
             </div>
 
             <div class="step">
-                <div class="rail"><span class="token" style="--c:var(--red)">5</span><span class="time">3:35<br>4:15</span></div>
+                <div class="rail"><span class="token" style="--c:var(--red)">5</span><span class="time">4:35<br>5:00</span></div>
                 <div class="card" style="--c:var(--red)">
-                    <h4>斷線重連</h4>
+                    <h4>斷線重連（改良）</h4>
                     <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：關／開 Wi-Fi</span><span>💻 B 謝亞倫：喊「紅燈了」</span></p>
                     <p class="lbl">怎麼做</p>
-                    <p>電腦 A 切回監控台，從右下角<strong>關掉 Wi-Fi</strong>；等謝亞倫說「紅燈了」（約 10 秒）再打開。備案：電腦 A 在 Server 視窗按 <code>Ctrl+C</code>，再執行 <code>python server.py</code>。</p>
+                    <p>電腦 A 切回監控台，從右下角<strong>關掉 Wi-Fi</strong>；等謝亞倫說「紅燈了」（約 10 秒）再打開。時間不夠或 Wi-Fi 連不回時改用備案：電腦 A 在 Server 視窗按 <code>Ctrl+C</code>，再執行 <code>python server.py</code>。</p>
                     <p class="lbl">要講的</p>
-                    <p class="say">現在把 Server 的網路拔掉。Client 每 4 秒送一次心跳，3 秒沒回應就判定斷線，接著自動重連。重連用的是<strong>有上限的指數退避</strong>：等待時間 1 秒、2 秒、4 秒一路加倍，到上限 5 秒就固定，這樣 Server 剛恢復時，不會被所有 Client 同時狂連塞爆。連回來後用 token 恢復登入，聊天紀錄和借用狀態也重新同步。</p>
+                    <p class="say">最後把 Server 的網路拔掉。拔網路收不到 FIN，所以靠剛才說的心跳發現斷線，電腦 B 變紅燈；接著用指數退避自動重連，連回來用 token 免重新登入，聊天和借用狀態也重新同步。作業一只能處理 Server 正常關閉，這次連直接拔網路都接得回來。以上是我們的系統，謝謝大家。</p>
                     <p class="lbl">畫面上會看到</p>
                     <ul class="see">
-                        <li>業師面前的電腦 B 左下燈號變紅「✕ 連線中斷，N 秒後重試 (第 N 次)」，等待秒數會 1、2、4、5 秒慢慢變長 → Wi-Fi 打開後自動連回，跳出「已重新連上 Server，資料已同步」，不用重新登入。</li>
+                        <li>評審面前的電腦 B 左下燈號變紅「✕ 連線中斷，N 秒後重試 (第 N 次)」，等待秒數會 1、2、4、5 秒慢慢變長 → Wi-Fi 打開後自動連回，跳出「已重新連上 Server，資料已同步」，不用重新登入。</li>
                         <li>大銀幕的監控台不會斷（用 127.0.0.1 開的），日誌出現電腦 B 的 IP 重新連線（<code>++</code>）和 <code>resume</code>。</li>
                         <li>用 <code>Ctrl+C</code> 備案時，監控台和兩台的網頁會一起變紅，Server 重開後全部自動連回。</li>
                     </ul>
-                </div>
-            </div>
-
-            <div class="step minor">
-                <div class="rail"><span class="token" style="--c:var(--ink-soft)">■</span><span class="time">4:15<br>4:30</span></div>
-                <div class="card" style="--c:var(--board-edge)">
-                    <h4>結尾</h4>
-                    <p class="crew"><span class="mic">🎤 陳鴻展</span><span>💻 A 王丞修：切回簡報</span></p>
-                    <p class="lbl" style="--ct:var(--ink-soft)">怎麼做</p>
-                    <p>切回簡報第 3 頁，或直接結束。</p>
-                    <p class="lbl" style="--ct:var(--ink-soft)">要講的</p>
-                    <p class="say">以上就是我們的系統：訂位、揪團聊天、桌遊借用都由 Server 即時同步，斷線也能自動接回。謝謝大家。</p>
                 </div>
             </div>
 
@@ -518,10 +532,11 @@ python server.py --reset<button class="copy">複製</button></div>
             <div class="row"><div class="q">阿瓦隆不是「● 可借」（排練時借走沒還）</div><div class="a">改借別款顯示「● 可借」的桌遊，流程一樣。上台前的 <code>--reset</code> 會把所有桌遊歸位</div></div>
             <div class="row"><div class="q">電腦 A 開回 Wi-Fi 後，電腦 B 一直連不回</div><div class="a">電腦 A 的 IP 可能變了 → 在電腦 A 執行 <code>ipconfig</code> 看新的 IP，電腦 B 改開新網址；或改用 <code>Ctrl+C</code> 重開 Server 示範</div></div>
             <div class="row"><div class="q">簡報 HTML 打不開或字型跑掉</div><div class="a">改開同資料夾的 <code>final-demo-slides.pdf</code>（字型已內嵌）或 <code>final-demo-slides.pptx</code>（講稿在備忘稿）</div></div>
-            <div class="row"><div class="q">電腦 B 的網頁沒有樣式（整頁白底沒排版）</div><div class="a">沒有外網又沒放 <code>src/vendor/</code>。確認熱點有行動數據；都不行就播錄影</div></div>
+            <div class="row"><div class="q">電腦 B 的網頁沒有樣式（整頁白底沒排版）</div><div class="a">沒有外網又沒放 <code>src/vendor/</code>。確認熱點有行動數據；都不行就照樣操作，功能和連線都不受影響，只是比較醜</div></div>
             <div class="row"><div class="q">監控台說 Port 被占用</div><div class="a">電腦 A 上一個 Server 還沒關，把舊的視窗關掉再開</div></div>
             <div class="row"><div class="q">資料被測試弄亂</div><div class="a">電腦 A 的 Server 視窗 <code>Ctrl+C</code> → <code>python server.py --reset</code>。<b>reset 會清掉登入狀態，監控台和兩台的網頁都要重新登入</b></div></div>
-            <div class="row"><div class="q">現場完全連不上</div><div class="a">播事前錄好的影片，口頭解說</div></div>
+            <div class="row"><div class="q">現場兩台完全連不上</div><div class="a">公告不接受預錄影片，所以一定要現場跑：照「電腦 B 現場不能用」退回單機，電腦 A 用無痕視窗當第二個 Client，照流程操作，並說明是現場網路問題</div></div>
+            <div class="row"><div class="q">前一組提早結束，要提前上場</div><div class="a">我們排第 2 組，09:10 前就要開好 Server、監控台、網頁和簡報；第 1 組報告時不要動電腦 A，輪到我們直接切簡報第 1 頁</div></div>
         </div>
     </section>
 
@@ -549,6 +564,21 @@ python server.py --reset<button class="copy">複製</button></div>
         <details><summary>缺件的桌遊怎麼處理？<span class="qa-who">🎤 陳鴻展</span></summary>
             <p class="ans">店員在後台「庫存與維護」把那一盒標成「缺件警告」或「嚴重損耗」，就會暫停借出，所有人的卡片立刻變「整理中」。修好改回「良好」時，Server 自動借給排隊的人。店員也可以在後台新增桌遊（圖片上傳到 Server）或下架，所有人的清單同步更新。</p></details>
 
+        <details><summary>為什麼用 TCP，不用 UDP？<span class="qa-who">🎤 蔣適桓</span></summary>
+            <p class="ans">訂位、借桌遊、聊天都是「一筆都不能掉、順序不能亂」的資料：漏掉一個 reserve 或兩個請求順序顛倒，結果就錯了。TCP 有確認、重傳和序號，保證可靠有序；UDP 適合語音、即時遊戲位置這種寧可丟掉也要低延遲的資料。我們每秒只有少量請求，TCP 的額外延遲感覺不到。</p></details>
+
+        <details><summary>五層裡，你們自己寫的程式在哪一層？<span class="qa-who">🎤 蔣適桓</span></summary>
+            <p class="ans">我們透過 Socket API 寫應用層：訊息格式、action、id 配對、錯誤碼、推播都是自己定的。傳輸層我們決定用 TCP、開哪些 Port（8000／8765／9000）、監聽 0.0.0.0；三向交握、重傳、IP 路由、ARP 和 Wi-Fi 訊框都交給作業系統和網卡。所以應用層和傳輸層是我們最著重的兩層。</p></details>
+
+        <details><summary>MAC 位址在這次 Demo 裡扮演什麼角色？<span class="qa-who">🎤 蔣適桓</span></summary>
+            <p class="ans">IP 決定封包最終要送到哪台主機，MAC 決定這一段 Wi-Fi 要交給誰。電腦 B 先用 ARP 問「電腦 A 的 IP 是誰的」，拿到電腦 A 的 MAC 後把 IP 封包包成 Wi-Fi 訊框，由手機熱點（AP）轉給電腦 A。IP 位址從頭到尾不變，MAC 只在同一段區域網路內有效。</p></details>
+
+        <details><summary>WebSocket 和 HTTP 是什麼關係？<span class="qa-who">🎤 蔣適桓</span></summary>
+            <p class="ans">WebSocket 一開始就是一個 HTTP GET，帶 <code>Upgrade: websocket</code> 標頭；Server 回 <code>101 Switching Protocols</code> 後，同一條 TCP 連線就改傳 WebSocket 訊框，不再關閉。HTTP 只用來下載網頁（8000），之後的請求與推播都走這條長連線（8765）。</p></details>
+
+        <details><summary>TCP 本身有 keepalive，為什麼還要自己做心跳？<span class="qa-who">🎤 陳鴻展</span></summary>
+            <p class="ans">作業系統預設的 TCP keepalive 要閒置約 2 小時才開始探測，拔網路時 Client 不會收到 FIN 或 RST，等太久使用者早就以為當機了。所以我們在應用層每 4 秒送 <code>ping</code>、3 秒沒回就判定斷線，幾秒內就能亮紅燈並開始重連；Server 端也用 WebSocket ping（10 秒）清掉死掉的連線。</p></details>
+
         <details><summary>TCP 和 WebSocket 有什麼不同？<span class="qa-who">🎤 蔣適桓</span></summary>
             <p class="ans">網頁只能用 WebSocket（8765）；命令列 Client（<code>cli_client.py</code>）用 Python <code>socket</code> 直接連 TCP（9000），一行一個 JSON。兩邊的訊息格式、指令完全相同，Server 用同一套處理函式。</p></details>
 
@@ -556,7 +586,7 @@ python server.py --reset<button class="copy">複製</button></div>
             <p class="ans">會員自己發起揪團並綁定桌位、滿團自動通知、同團即時聊天室、桌遊借用與排隊（桌遊清單和每一盒的庫存改由 Server 管理，店員新增桌遊、標記缺件，所有人立即看到）、投影用監控台（QR Code、即時日誌、今日桌況與借用、連線數、處理時間）、心跳偵測與更快的重連。</p></details>
 
         <details><summary>為什麼用兩台電腦 Demo？<span class="qa-who">🎤 蔣適桓</span></summary>
-            <p class="ans">大銀幕只能投一台，所以投影跑 Server 的電腦 A，台下看得到監控台上的每個封包和即時桌況；電腦 B 是透過熱點連進來的另一個使用者，放在業師面前，訂位、推播、聊天、借還桌遊和斷線重連都在另一台電腦上即時發生。作業一的「兩台主機測試」也是 Server 一台、Client 一台。</p></details>
+            <p class="ans">大銀幕只能投一台，所以投影跑 Server 的電腦 A，台下看得到監控台上的每個封包和即時桌況；電腦 B 是透過熱點連進來的另一個使用者，放在評審面前，訂位、推播、聊天、借還桌遊和斷線重連都在另一台電腦上即時發生。作業一的「兩台主機測試」也是 Server 一台、Client 一台。</p></details>
 
         <details><summary>手機可以用嗎？<span class="qa-who">🎤 陳鴻展</span></summary>
             <p class="ans">可以。網頁有手機版，掃監控台上的 QR Code 就能連，連上後一樣能訂位、揪團、聊天、借桌遊；手機從背景切回來時也會立刻檢查連線。這次 Demo 只用兩台電腦。</p></details>
@@ -578,7 +608,7 @@ python server.py --reset<button class="copy">複製</button></div>
    前一天清單：勾選狀態存在這台電腦的瀏覽器
    =========================================== */
 (() => {
-    const KEY = 'quanquan-demo-guide-checks-v3';
+    const KEY = 'quanquan-demo-guide-checks-v4';
     const boxes = [...document.querySelectorAll('#checklist input')];
     let saved = [];
     try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { /* ignore */ }
